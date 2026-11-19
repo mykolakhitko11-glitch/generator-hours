@@ -1,0 +1,1285 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Облік мотогодин генератора</title>
+    <!-- Підключення Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Підключення шрифту Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <!-- Іконки Lucide -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f1f5f9;
+            color: #0f172a;
+            -webkit-tap-highlight-color: transparent;
+        }
+        /* Моноширинні цифри для живого секундоміра, щоб не стрибали */
+        .tabular-nums {
+            font-variant-numeric: tabular-nums;
+        }
+        /* Плавна анімація прогрес-бару */
+        .progress-fill {
+            transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.4s ease;
+        }
+        /* Приховування скролбару для вкладок локацій */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col pb-12">
+
+    <!-- Верхня панель -->
+    <header class="bg-slate-900 text-white sticky top-0 z-30 shadow-md">
+        <div class="max-w-2xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <div class="bg-amber-500 text-slate-950 p-2 rounded-xl shadow-sm shrink-0">
+                    <i data-lucide="zap" class="w-5 h-5 stroke-[2.5]"></i>
+                </div>
+                <div class="min-w-0">
+                    <h1 class="font-extrabold text-base sm:text-lg leading-tight tracking-tight truncate">Облік мотогодин</h1>
+                    <!-- Індикатор синхронізації з Firebase -->
+                    <div id="syncIndicator" class="flex items-center gap-1.5 text-[11px] text-slate-400 font-medium mt-0.5">
+                        <span id="syncDot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse shrink-0"></span>
+                        <span id="syncText" class="truncate">Підключення до бази...</span>
+                    </div>
+                </div>
+            </div>
+            <button type="button" onclick="openManualAddModal()" class="shrink-0 flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 active:bg-slate-600 text-slate-200 text-xs font-bold px-3 py-2.5 rounded-xl border border-slate-700 transition">
+                <i data-lucide="clock-4" class="w-4 h-4 text-amber-400"></i>
+                <span>+ Додати вручну</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Контейнер спливаючих сповіщень (Toast) -->
+    <div id="toastContainer" class="fixed bottom-4 right-4 left-4 sm:left-auto sm:w-96 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Основний контент -->
+    <main class="max-w-2xl w-full mx-auto px-4 pt-4 flex-1 space-y-5">
+
+        <!-- Індикатор початкового завантаження -->
+        <div id="loadingBanner" class="bg-white rounded-3xl p-8 shadow-sm border border-slate-200 flex flex-col items-center justify-center text-center space-y-3">
+            <div class="w-9 h-9 border-4 border-amber-500 border-t-transparent rounded-full animate-spin"></div>
+            <p class="text-sm font-semibold text-slate-600">Завантаження даних генераторів...</p>
+        </div>
+
+        <!-- Банер помилки доступу до Firebase (якщо закінчиться 30-денний тестовий період) -->
+        <div id="firebaseErrorBanner" class="hidden bg-red-50 border-2 border-red-300 rounded-3xl p-5 space-y-2 text-red-950">
+            <div class="flex items-center gap-2 font-black text-sm text-red-700">
+                <i data-lucide="wifi-off" class="w-5 h-5 shrink-0"></i>
+                <span>Помилка зв'язку з базою даних Firebase</span>
+            </div>
+            <p id="firebaseErrorDetails" class="text-xs leading-relaxed text-red-900">
+                Не вдалося прочитати або записати дані. Перевірте інтернет або правила доступу (Rules) у консолі Firebase Realtime Database.
+            </p>
+        </div>
+
+        <!-- Головний інтерфейс -->
+        <div id="appContent" class="hidden space-y-5">
+
+            <!-- Вибір локації -->
+            <section class="space-y-2">
+                <div class="flex items-center justify-between px-1">
+                    <span class="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+                        <i data-lucide="map-pin" class="w-3.5 h-3.5"></i> Оберіть локацію
+                    </span>
+                    <button type="button" onclick="openAddLocationModal()" class="text-xs font-bold text-blue-600 hover:text-blue-700 flex items-center gap-1 py-1 px-2.5 rounded-lg hover:bg-blue-50 transition">
+                        <i data-lucide="plus" class="w-3.5 h-3.5"></i> + Локація
+                    </button>
+                </div>
+                
+                <div id="locationTabs" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+                    <!-- Вкладки локацій генеруються через JS -->
+                </div>
+            </section>
+
+            <!-- КАРТКА ПОСТІЙНОГО ІМЕНІ ВИКЛАДАЧА -->
+            <section class="bg-white rounded-3xl p-4 sm:p-5 shadow-sm border border-slate-200 space-y-2">
+                <label for="teacherNameInput" class="flex items-center justify-between text-xs font-bold text-slate-700">
+                    <span>Ваше ім'я та прізвище (зберігається на телефоні) <span class="text-red-500">*</span></span>
+                    <span id="savedNameBadge" class="hidden text-[11px] font-semibold text-emerald-600">✓ Збережено</span>
+                </label>
+                <div class="relative">
+                    <i data-lucide="user" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5"></i>
+                    <input type="text" id="teacherNameInput" oninput="handleTeacherNameChange(this.value)" placeholder="Наприклад: Олександр К."
+                        class="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-300 rounded-2xl text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900 focus:bg-white transition">
+                </div>
+            </section>
+
+            <!-- КАРТКА УПРАВЛІННЯ ГЕНЕРАТОРОМ (СТАРТ / СТОП) -->
+            <section id="controlCard" class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border-2 border-slate-200 space-y-5 transition-colors">
+                
+                <!-- Заголовок локації + Індикатор стану -->
+                <div class="flex items-center justify-between gap-2">
+                    <h2 id="currentLocationTitle" class="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">—</h2>
+                    <div id="liveStateBadge" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-extrabold bg-slate-100 text-slate-600">
+                        <span class="w-2.5 h-2.5 rounded-full bg-slate-400"></span>
+                        <span>ВИМКНЕНИЙ</span>
+                    </div>
+                </div>
+
+                <!-- БЛОК 1: КОЛИ ГЕНЕРАТОР ВИМКНЕНИЙ -->
+                <div id="stoppedPanel" class="space-y-3">
+                    <button type="button" onclick="startGenerator()" id="startBtn"
+                        class="w-full bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-black text-base sm:text-lg py-4 px-6 rounded-2xl shadow-lg shadow-emerald-600/20 flex items-center justify-center gap-3 transition cursor-pointer">
+                        <i data-lucide="play" class="w-6 h-6 fill-current"></i>
+                        <span>ЗАПУСТИТИ ГЕНЕРАТОР</span>
+                    </button>
+                    <p class="text-[11px] text-center text-slate-500 font-medium">
+                        Натисніть одразу після запуску генератора, щоб почався спільний відлік мотогодин.
+                    </p>
+                </div>
+
+                <!-- БЛОК 2: КОЛИ ГЕНЕРАТОР ПРАЦЮЄ (Живий таймер + Кнопка Зупинити) -->
+                <div id="runningPanel" class="hidden space-y-4">
+                    <div class="bg-slate-900 text-white rounded-2xl p-5 text-center space-y-2 shadow-inner relative overflow-hidden">
+                        <div class="text-[11px] font-bold uppercase tracking-widest text-emerald-400 flex items-center justify-center gap-1.5">
+                            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+                            <span>Поточна сесія роботи</span>
+                        </div>
+                        
+                        <!-- Живий секундомір -->
+                        <div id="liveStopwatch" class="text-4xl sm:text-5xl font-black tracking-wider tabular-nums text-white py-1">
+                            00:00:00
+                        </div>
+
+                        <p id="runningMetaText" class="text-xs text-slate-300 font-medium">
+                            Запустив: — о —
+                        </p>
+                    </div>
+
+                    <button type="button" onclick="stopGenerator()" id="stopBtn"
+                        class="w-full bg-red-600 hover:bg-red-700 active:scale-[0.99] text-white font-black text-base sm:text-lg py-4 px-6 rounded-2xl shadow-lg shadow-red-600/25 flex items-center justify-center gap-3 transition cursor-pointer">
+                        <i data-lucide="square" class="w-6 h-6 fill-current"></i>
+                        <span>ЗУПИНИТИ ГЕНЕРАТОР</span>
+                    </button>
+                </div>
+            </section>
+
+            <!-- КАРТКА ПРОГРЕСУ ДО ЗАМІНИ МАСЛА (ЛІМІТ 20 ГОДИН) -->
+            <section class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-slate-200 space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Напрацьовано після заміни масла</span>
+                        <div class="flex items-baseline gap-2 mt-0.5">
+                            <span id="totalHoursBig" class="text-3xl sm:text-4xl font-black text-slate-900 tabular-nums">0.0</span>
+                            <span class="text-base font-bold text-slate-400">/ 20.0 год</span>
+                        </div>
+                        <p id="exactDurationBreakdown" class="text-xs font-semibold text-slate-500 mt-0.5">
+                            Точний час: 0 год 00 хв
+                        </p>
+                    </div>
+
+                    <button type="button" onclick="openOilChangeModal()"
+                        class="self-start sm:self-center flex items-center gap-2 bg-slate-900 hover:bg-slate-800 active:scale-[0.98] text-white text-xs font-bold px-4 py-3 rounded-xl shadow-sm transition">
+                        <span>🛢️ Заміна масла виконана</span>
+                    </button>
+                </div>
+
+                <!-- Візуальна шкала прогресу -->
+                <div class="space-y-2">
+                    <div class="flex items-center justify-between text-xs font-bold">
+                        <span id="progressStatusLabel" class="text-emerald-700">Норма</span>
+                        <span id="remainingHoursLabel" class="text-slate-600">Залишилось 20.0 год</span>
+                    </div>
+                    <div class="w-full h-5 bg-slate-100 rounded-full overflow-hidden p-1 border border-slate-200">
+                        <div id="oilProgressBar" class="progress-fill h-full rounded-full bg-emerald-500" style="width: 0%"></div>
+                    </div>
+                </div>
+
+                <!-- БАНЕР ПОПЕРЕДЖЕННЯ / КРИТИЧНОГО СИГНАЛУ (20 ГОДИН) -->
+                <div id="oilAlertBox" class="hidden rounded-2xl p-4 space-y-3 transition-all">
+                    <div class="flex items-start gap-3">
+                        <i id="oilAlertIcon" data-lucide="alert-triangle" class="w-6 h-6 shrink-0 mt-0.5"></i>
+                        <div class="space-y-1 flex-1">
+                            <h4 id="oilAlertTitle" class="text-sm font-black"></h4>
+                            <p id="oilAlertDesc" class="text-xs font-medium leading-relaxed"></p>
+                        </div>
+                    </div>
+                    <div id="muteAlertRow" class="hidden flex justify-end pt-1">
+                        <button type="button" onclick="acknowledgeAlarm()" class="bg-white/20 hover:bg-white/30 text-white text-xs font-bold px-3 py-1.5 rounded-xl flex items-center gap-1.5 transition">
+                            <i data-lucide="volume-x" class="w-4 h-4"></i>
+                            <span>Зрозуміло (вимкнути звук)</span>
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ЖУРНАЛ ІСТОРІЇ ЗАПУСКІВ ТА ТО -->
+            <section class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-slate-200 space-y-4">
+                <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                    <div class="flex items-center gap-2">
+                        <i data-lucide="history" class="w-5 h-5 text-slate-500"></i>
+                        <h3 class="font-extrabold text-base text-slate-900">Історія роботи генератора</h3>
+                    </div>
+                    <span id="historyCountBadge" class="text-xs font-bold bg-slate-100 text-slate-600 px-2.5 py-1 rounded-lg">0 записів</span>
+                </div>
+
+                <div id="historyList" class="space-y-2.5">
+                    <!-- Записи генеруються динамічно -->
+                </div>
+            </section>
+
+        </div>
+    </main>
+
+    <!-- МОДАЛЬНЕ ВІКНО 1: Заміна масла виконана -->
+    <div id="oilChangeModal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <h3 class="font-extrabold text-base text-slate-900 flex items-center gap-2">
+                    <span>🛢️ Підтвердження заміни масла</span>
+                </h3>
+                <button type="button" onclick="closeModal('oilChangeModal')" class="p-1.5 rounded-xl text-slate-400 hover:bg-slate-100">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <p class="text-xs text-slate-600 leading-relaxed">
+                Лічильник мотогодин для цієї локації буде <strong>обнулено (0.0 / 20.0 год)</strong>. Уся попередня історія запусків залишиться в журналі.
+            </p>
+
+            <form onsubmit="confirmOilChange(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5">Хто замінив масло? <span class="text-red-500">*</span></label>
+                    <input type="text" id="oilChangerName" required placeholder="Введіть ім'я викладача або техніка"
+                        class="w-full px-4 py-3 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-amber-500">
+                </div>
+                <div class="flex gap-2.5 pt-1">
+                    <button type="button" onclick="closeModal('oilChangeModal')" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm py-3 rounded-xl transition">
+                        Скасувати
+                    </button>
+                    <button type="submit" id="confirmOilBtn" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm py-3 rounded-xl shadow-sm transition">
+                        Обнулити лічильник
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- МОДАЛЬНЕ ВІКНО 2: Ручне додавання часу -->
+    <div id="manualAddModal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <h3 class="font-extrabold text-base text-slate-900 flex items-center gap-2">
+                    <i data-lucide="clock-4" class="w-5 h-5 text-blue-600"></i>
+                    Додати відпрацьований час вручну
+                </h3>
+                <button type="button" onclick="closeModal('manualAddModal')" class="p-1.5 rounded-xl text-slate-400 hover:bg-slate-100">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <p class="text-xs text-slate-600 leading-relaxed">
+                Використовуйте цю форму, якщо генератор працював, але забули вчасно натиснути кнопку <strong>«Запустити»</strong> або <strong>«Зупинити»</strong>.
+            </p>
+
+            <form onsubmit="submitManualHours(event)" class="space-y-3.5">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Хто працював? <span class="text-red-500">*</span></label>
+                    <input type="text" id="manualTeacherName" required placeholder="Ім'я та прізвище"
+                        class="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Годин</label>
+                        <input type="number" id="manualHours" min="0" max="24" value="1" required
+                            class="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-bold focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Хвилин</label>
+                        <input type="number" id="manualMinutes" min="0" max="59" value="30" required
+                            class="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-bold focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Коментар (необов'язково)</label>
+                    <input type="text" id="manualNote" placeholder="Напр.: Забули натиснути старт ввечері"
+                        class="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div class="flex gap-2.5 pt-2">
+                    <button type="button" onclick="closeModal('manualAddModal')" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm py-3 rounded-xl transition">
+                        Скасувати
+                    </button>
+                    <button type="submit" id="submitManualBtn" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm py-3 rounded-xl shadow-sm transition">
+                        Додати до пробігу
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- МОДАЛЬНЕ ВІКНО 3: Додати нову локацію -->
+    <div id="addLocationModal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <h3 class="font-extrabold text-base text-slate-900 flex items-center gap-2">
+                    <i data-lucide="map-pin-plus" class="w-5 h-5 text-blue-600"></i>
+                    Додати локацію / генератор
+                </h3>
+                <button type="button" onclick="closeModal('addLocationModal')" class="p-1.5 rounded-xl text-slate-400 hover:bg-slate-100">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <form onsubmit="confirmAddLocation(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5">Назва локації <span class="text-red-500">*</span></label>
+                    <input type="text" id="newLocationName" required placeholder="Напр.: Позняки (Генератор 2)"
+                        class="w-full px-4 py-3 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div class="flex gap-2.5 pt-1">
+                    <button type="button" onclick="closeModal('addLocationModal')" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm py-3 rounded-xl transition">
+                        Скасувати
+                    </button>
+                    <button type="submit" id="confirmLocationBtn" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm py-3 rounded-xl shadow-sm transition">
+                        Створити
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- МОДАЛЬНЕ ВІКНО 4: Видалення запису -->
+    <div id="deleteLogModal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl space-y-4">
+            <div class="flex items-center gap-3 text-red-600">
+                <div class="bg-red-100 p-2.5 rounded-xl">
+                    <i data-lucide="trash-2" class="w-5 h-5"></i>
+                </div>
+                <h3 class="font-extrabold text-base text-slate-900">Видалити запис з історії?</h3>
+            </div>
+            <p class="text-xs text-slate-600 leading-relaxed">
+                Якщо це був запис про роботу генератора, його тривалість буде віднято від загального лічильника до заміни масла.
+            </p>
+            <div class="flex gap-2.5 pt-1">
+                <button type="button" onclick="closeModal('deleteLogModal')" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm py-2.5 rounded-xl transition">
+                    Скасувати
+                </button>
+                <button type="button" id="confirmDeleteLogBtn" class="flex-1 bg-red-600 hover:bg-red-700 text-white font-bold text-sm py-2.5 rounded-xl transition">
+                    Видалити
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Логіка підключення до Firebase Realtime Database через REST API -->
+    <script>
+        // URL вашої бази даних Firebase Realtime Database
+        const DB_BASE_URL = "https://oblk-61474-default-rtdb.firebaseio.com";
+        const OIL_LIMIT_HOURS = 20.0;
+        const POLL_INTERVAL_MS = 3000;
+
+        // Стан додатку
+        let generatorsMap = {}; // { locId: { name, accumulatedHours, activeSession, logs, createdAt } }
+        let selectedLocationId = localStorage.getItem('gen_selected_location') || null;
+        let tickerInterval = null;
+        let pollInterval = null;
+        let isFetching = false;
+        let pendingDeleteLogId = null;
+        let alarmMutedForLocation = {}; // { locId: true }
+        let alarmInterval = null;
+        let audioCtx = null;
+
+        // Ініціалізація при завантаженні сторінки
+        window.onload = async function () {
+            lucide.createIcons();
+
+            // Відновлюємо збережене ім'я викладача з пам'яті телефону
+            const savedName = localStorage.getItem('gen_teacher_name') || '';
+            if (savedName) {
+                document.getElementById('teacherNameInput').value = savedName;
+                document.getElementById('savedNameBadge').classList.remove('hidden');
+            }
+
+            // Початкове завантаження даних з Firebase
+            await syncFromFirebase(true);
+
+            // Запускаємо опитування бази кожні 3 секунди для синхронізації між усіма викладачами
+            pollInterval = setInterval(() => {
+                if (!document.hidden) {
+                    syncFromFirebase(false);
+                }
+            }, POLL_INTERVAL_MS);
+
+            // Миттєве оновлення при поверненні у вкладку / розблокуванні телефону
+            document.addEventListener('visibilitychange', () => {
+                if (!document.hidden) {
+                    syncFromFirebase(false);
+                }
+            });
+
+            // Запускаємо локальний секунддомір (оновлення щосекунди)
+            tickerInterval = setInterval(() => {
+                if (!selectedLocationId || !generatorsMap[selectedLocationId]) return;
+                const loc = generatorsMap[selectedLocationId];
+                updateLiveTimerAndProgress(loc);
+            }, 1000);
+        };
+
+        // Збереження імені викладача у localStorage
+        function handleTeacherNameChange(val) {
+            const trimmed = val.trim();
+            localStorage.setItem('gen_teacher_name', trimmed);
+            const badge = document.getElementById('savedNameBadge');
+            if (trimmed) {
+                badge.classList.remove('hidden');
+            } else {
+                badge.classList.add('hidden');
+            }
+        }
+
+        // Отримання актуальних даних із Firebase Realtime Database
+        async function syncFromFirebase(isInitial = false) {
+            if (isFetching) return;
+            isFetching = true;
+
+            try {
+                const response = await fetch(`${DB_BASE_URL}/generators.json?t=${Date.now()}`);
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+
+                const data = await response.json();
+
+                // Якщо база ще порожня — створюємо 3 базові локації
+                if (!data || Object.keys(data).length === 0) {
+                    await seedInitialLocations();
+                    isFetching = false;
+                    await syncFromFirebase(isInitial);
+                    return;
+                }
+
+                generatorsMap = data;
+
+                // Оновлюємо індикатор синхронізації в шапці
+                setSyncStatus('online');
+                document.getElementById('firebaseErrorBanner').classList.add('hidden');
+
+                // Вибираємо першу доступну локацію, якщо поточна не задана
+                const ids = getSortedLocationIds();
+                if (!selectedLocationId || !generatorsMap[selectedLocationId]) {
+                    selectedLocationId = ids[0];
+                    localStorage.setItem('gen_selected_location', selectedLocationId);
+                }
+
+                if (isInitial) {
+                    document.getElementById('loadingBanner').classList.add('hidden');
+                    document.getElementById('appContent').classList.remove('hidden');
+                }
+
+                renderUI();
+            } catch (err) {
+                console.error("Помилка синхронізації Firebase:", err);
+                setSyncStatus('error');
+
+                if (isInitial) {
+                    document.getElementById('loadingBanner').classList.add('hidden');
+                }
+                const errBanner = document.getElementById('firebaseErrorBanner');
+                const errDetails = document.getElementById('firebaseErrorDetails');
+                errDetails.textContent = `Не вдалося підключитися до ${DB_BASE_URL} (${err.message}). Перевірте інтернет або правила доступу (Rules) у Firebase.`;
+                errBanner.classList.remove('hidden');
+            } finally {
+                isFetching = false;
+            }
+        }
+
+        // Створення початкових локацій у базі
+        async function seedInitialLocations() {
+            const initialData = {
+                vyshneve: {
+                    name: "Вишневе",
+                    accumulatedHours: 0,
+                    activeSession: null,
+                    createdAt: Date.now()
+                },
+                l_parus: {
+                    name: "Ль Парус",
+                    accumulatedHours: 0,
+                    activeSession: null,
+                    createdAt: Date.now() + 10
+                },
+                vosmynig: {
+                    name: "Восьминіг",
+                    accumulatedHours: 0,
+                    activeSession: null,
+                    createdAt: Date.now() + 20
+                }
+            };
+
+            const res = await fetch(`${DB_BASE_URL}/generators.json`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(initialData)
+            });
+
+            if (!res.ok) {
+                throw new Error(`Помилка створення початкових локацій (HTTP ${res.status})`);
+            }
+        }
+
+        // Сортування ID локацій за часом створення
+        function getSortedLocationIds() {
+            return Object.keys(generatorsMap).sort((a, b) => {
+                return (generatorsMap[a].createdAt || 0) - (generatorsMap[b].createdAt || 0);
+            });
+        }
+
+        // Статус підключення у верхній панелі
+        function setSyncStatus(state) {
+            const dot = document.getElementById('syncDot');
+            const text = document.getElementById('syncText');
+            if (state === 'online') {
+                dot.className = "w-2 h-2 rounded-full bg-emerald-400 shrink-0";
+                text.className = "text-emerald-300 truncate";
+                text.textContent = "Онлайн • Синхронізовано";
+            } else {
+                dot.className = "w-2 h-2 rounded-full bg-red-500 animate-ping shrink-0";
+                text.className = "text-red-300 truncate";
+                text.textContent = "Помилка синхронізації";
+            }
+        }
+
+        // Повне перемальовування інтерфейсу для обраної локації
+        function renderUI() {
+            if (!selectedLocationId || !generatorsMap[selectedLocationId]) return;
+            const loc = generatorsMap[selectedLocationId];
+
+            renderLocationTabs();
+            document.getElementById('currentLocationTitle').textContent = loc.name || 'Генератор';
+
+            const controlCard = document.getElementById('controlCard');
+            const liveBadge = document.getElementById('liveStateBadge');
+            const stoppedPanel = document.getElementById('stoppedPanel');
+            const runningPanel = document.getElementById('runningPanel');
+
+            if (loc.activeSession && loc.activeSession.startedAt) {
+                // Генератор зараз ПРАЦЮЄ
+                controlCard.className = "bg-white rounded-3xl p-5 sm:p-6 shadow-md border-2 border-emerald-500 space-y-5 transition-colors";
+                liveBadge.className = "inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-extrabold bg-emerald-100 text-emerald-800";
+                liveBadge.innerHTML = `<span class="w-2.5 h-2.5 rounded-full bg-emerald-600 animate-ping"></span><span>ПРАЦЮЄ ЗАРАЗ</span>`;
+
+                stoppedPanel.classList.add('hidden');
+                runningPanel.classList.remove('hidden');
+
+                const startTimeStr = formatTimeOnly(loc.activeSession.startedAt);
+                const startDateStr = formatDateOnly(loc.activeSession.startedAt);
+                document.getElementById('runningMetaText').innerHTML =
+                    `Запустив: <strong class="text-white">${escapeHtml(loc.activeSession.startedBy || 'Викладач')}</strong> • ${startDateStr} о ${startTimeStr}`;
+            } else {
+                // Генератор ВИМКНЕНИЙ
+                controlCard.className = "bg-white rounded-3xl p-5 sm:p-6 shadow-sm border-2 border-slate-200 space-y-5 transition-colors";
+                liveBadge.className = "inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-extrabold bg-slate-100 text-slate-600";
+                liveBadge.innerHTML = `<span class="w-2.5 h-2.5 rounded-full bg-slate-400"></span><span>ВИМКНЕНИЙ</span>`;
+
+                runningPanel.classList.add('hidden');
+                stoppedPanel.classList.remove('hidden');
+            }
+
+            updateLiveTimerAndProgress(loc);
+            renderHistory(loc);
+            lucide.createIcons();
+        }
+
+        // Оновлення секундоміра, прогрес-бару до 20 год та звукової сигналізації
+        function updateLiveTimerAndProgress(loc) {
+            const now = Date.now();
+            let activeElapsedMs = 0;
+
+            if (loc.activeSession && loc.activeSession.startedAt) {
+                activeElapsedMs = Math.max(0, now - loc.activeSession.startedAt);
+                document.getElementById('liveStopwatch').textContent = formatHMS(activeElapsedMs);
+            }
+
+            const savedHours = typeof loc.accumulatedHours === 'number' ? loc.accumulatedHours : 0;
+            const liveSessionHours = activeElapsedMs / 3600000;
+            const totalCurrentHours = savedHours + liveSessionHours;
+
+            document.getElementById('totalHoursBig').textContent = totalCurrentHours.toFixed(1);
+
+            const totalMinutes = Math.floor(totalCurrentHours * 60);
+            const hPart = Math.floor(totalMinutes / 60);
+            const mPart = totalMinutes % 60;
+            document.getElementById('exactDurationBreakdown').textContent =
+                `Точний час: ${hPart} год ${String(mPart).padStart(2, '0')} хв` + (loc.activeSession ? ' (йде відлік...)' : '');
+
+            const pct = Math.min(100, (totalCurrentHours / OIL_LIMIT_HOURS) * 100);
+            const bar = document.getElementById('oilProgressBar');
+            const statusLabel = document.getElementById('progressStatusLabel');
+            const remLabel = document.getElementById('remainingHoursLabel');
+            const alertBox = document.getElementById('oilAlertBox');
+            const alertTitle = document.getElementById('oilAlertTitle');
+            const alertDesc = document.getElementById('oilAlertDesc');
+            const muteRow = document.getElementById('muteAlertRow');
+
+            bar.style.width = `${pct}%`;
+
+            if (totalCurrentHours >= OIL_LIMIT_HOURS) {
+                // КРИТИЧНИЙ СТАН: >= 20.0 годин
+                bar.className = "progress-fill h-full rounded-full bg-red-600";
+                statusLabel.className = "text-red-600 font-black animate-pulse";
+                statusLabel.textContent = "🚨 КРИТИЧНО! ПОТРІБНА ЗАМІНА МАСЛА";
+                remLabel.className = "text-red-700 font-extrabold";
+                remLabel.textContent = `Переліміт +${(totalCurrentHours - OIL_LIMIT_HOURS).toFixed(1)} год`;
+
+                alertBox.className = "rounded-2xl p-4 space-y-2 bg-red-600 text-white shadow-lg shadow-red-600/20";
+                alertTitle.textContent = "УВАГА! Досягнуто ліміт 20 годин! Терміново замініть масло!";
+                alertDesc.textContent = "Подальша робота без заміни масла може вивести генератор з ладу. Після заміни натисніть «🛢️ Заміна масла виконана».";
+                alertBox.classList.remove('hidden');
+
+                if (!alarmMutedForLocation[selectedLocationId]) {
+                    muteRow.classList.remove('hidden');
+                    startWarningAudioLoop();
+                } else {
+                    muteRow.classList.add('hidden');
+                    stopWarningAudioLoop();
+                }
+            } else if (totalCurrentHours >= 16.0) {
+                // ПОПЕРЕДЖЕННЯ: 16.0 - 19.9 годин
+                stopWarningAudioLoop();
+                muteRow.classList.add('hidden');
+
+                const left = OIL_LIMIT_HOURS - totalCurrentHours;
+                bar.className = "progress-fill h-full rounded-full bg-amber-500";
+                statusLabel.className = "text-amber-700 font-extrabold";
+                statusLabel.textContent = "⚠️ Скоро заміна масла";
+                remLabel.className = "text-amber-800 font-bold";
+                remLabel.textContent = `Залишилось ${left.toFixed(1)} год`;
+
+                alertBox.className = "rounded-2xl p-4 space-y-1 bg-amber-50 border border-amber-300 text-amber-950";
+                alertTitle.textContent = "Скоро заміна масла";
+                alertDesc.textContent = `До позначки 20.0 год залишилось ${left.toFixed(1)} год. Перевірте наявність нового масла на локації.`;
+                alertBox.classList.remove('hidden');
+            } else {
+                // НОРМА: < 16.0 годин
+                stopWarningAudioLoop();
+                muteRow.classList.add('hidden');
+
+                const left = OIL_LIMIT_HOURS - totalCurrentHours;
+                bar.className = "progress-fill h-full rounded-full bg-emerald-500";
+                statusLabel.className = "text-emerald-700 font-bold";
+                statusLabel.textContent = "Норма";
+                remLabel.className = "text-slate-600 font-semibold";
+                remLabel.textContent = `Залишилось ${left.toFixed(1)} год`;
+                alertBox.classList.add('hidden');
+            }
+        }
+
+        // Рендер вкладок локацій
+        function renderLocationTabs() {
+            const container = document.getElementById('locationTabs');
+            container.innerHTML = '';
+
+            const ids = getSortedLocationIds();
+            ids.forEach(id => {
+                const loc = generatorsMap[id];
+                const isSelected = id === selectedLocationId;
+                const liveAdd = (loc.activeSession && loc.activeSession.startedAt)
+                    ? Math.max(0, Date.now() - loc.activeSession.startedAt) / 3600000
+                    : 0;
+                const totalH = (loc.accumulatedHours || 0) + liveAdd;
+                const isCritical = totalH >= OIL_LIMIT_HOURS;
+
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.onclick = () => {
+                    selectedLocationId = id;
+                    localStorage.setItem('gen_selected_location', id);
+                    renderUI();
+                };
+
+                btn.className = isSelected
+                    ? "shrink-0 flex items-center gap-2 px-4 py-2.5 rounded-2xl font-extrabold text-xs bg-slate-900 text-white shadow-sm transition"
+                    : "shrink-0 flex items-center gap-2 px-4 py-2.5 rounded-2xl font-bold text-xs bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 transition";
+
+                let statusDot = `<span class="w-2 h-2 rounded-full bg-slate-300"></span>`;
+                if (loc.activeSession) {
+                    statusDot = `<span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping"></span>`;
+                } else if (isCritical) {
+                    statusDot = `<span class="w-2.5 h-2.5 rounded-full bg-red-500"></span>`;
+                }
+
+                btn.innerHTML = `
+                    ${statusDot}
+                    <span>${escapeHtml(loc.name)}</span>
+                    <span class="opacity-75 text-[11px]">(${totalH.toFixed(1)}г)</span>
+                `;
+                container.appendChild(btn);
+            });
+        }
+
+        // КНОПКА "ЗАПУСТИТИ ГЕНЕРАТОР"
+        async function startGenerator() {
+            if (!selectedLocationId || !generatorsMap[selectedLocationId]) return;
+            const loc = generatorsMap[selectedLocationId];
+
+            if (loc.activeSession) {
+                showToast("Генератор на цій локації вже запущено!", "error");
+                return;
+            }
+
+            const teacherName = document.getElementById('teacherNameInput').value.trim();
+            if (!teacherName) {
+                showToast("Спочатку введіть ваше ім'я у поле вище!", "error");
+                document.getElementById('teacherNameInput').focus();
+                return;
+            }
+
+            // Ініціалізуємо Web Audio API при кліку користувача
+            unlockWebAudio();
+
+            const btn = document.getElementById('startBtn');
+            btn.disabled = true;
+
+            try {
+                const payload = {
+                    activeSession: {
+                        startedAt: Date.now(),
+                        startedBy: teacherName
+                    }
+                };
+
+                const res = await fetch(`${DB_BASE_URL}/generators/${selectedLocationId}.json`, {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+                showToast(`Генератор (${loc.name}) запущено! Таймер пішов.`, "success");
+                await syncFromFirebase(false);
+            } catch (err) {
+                console.error(err);
+                showToast("Не вдалося запустити генератор. Перевірте інтернет.", "error");
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        // КНОПКА "ЗУПИНИТИ ГЕНЕРАТОР"
+        async function stopGenerator() {
+            if (!selectedLocationId || !generatorsMap[selectedLocationId]) return;
+            const loc = generatorsMap[selectedLocationId];
+
+            if (!loc.activeSession || !loc.activeSession.startedAt) return;
+
+            const currentUserName = document.getElementById('teacherNameInput').value.trim();
+            if (!currentUserName) {
+                showToast("Введіть ваше ім'я у поле вище перед зупинкою!", "error");
+                document.getElementById('teacherNameInput').focus();
+                return;
+            }
+
+            const btn = document.getElementById('stopBtn');
+            btn.disabled = true;
+
+            try {
+                // Отримуємо найсвіжіший стан перед записом, щоб уникнути конфліктів
+                const freshRes = await fetch(`${DB_BASE_URL}/generators/${selectedLocationId}.json?t=${Date.now()}`);
+                const freshLoc = freshRes.ok ? await freshRes.json() : loc;
+
+                if (!freshLoc || !freshLoc.activeSession) {
+                    showToast("Цю сесію вже зупинив інший викладач.", "success");
+                    await syncFromFirebase(false);
+                    return;
+                }
+
+                const now = Date.now();
+                const startedAt = freshLoc.activeSession.startedAt;
+                const startedBy = freshLoc.activeSession.startedBy || currentUserName;
+                const elapsedMs = Math.max(0, now - startedAt);
+                const addedHours = Number((elapsedMs / 3600000).toFixed(3));
+                const prevAccumulated = typeof freshLoc.accumulatedHours === 'number' ? freshLoc.accumulatedHours : 0;
+                const newTotalHours = Number((prevAccumulated + addedHours).toFixed(3));
+
+                const userLabel = startedBy === currentUserName
+                    ? currentUserName
+                    : `${startedBy} → зупинив ${currentUserName}`;
+
+                const logEntry = {
+                    type: 'run',
+                    user: userLabel,
+                    durationHours: addedHours,
+                    startedAt: startedAt,
+                    stoppedAt: now,
+                    totalAfter: newTotalHours,
+                    timestamp: now
+                };
+
+                // 1. Додаємо запис у журнал логів локації
+                const logRes = await fetch(`${DB_BASE_URL}/generators/${selectedLocationId}/logs.json`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(logEntry)
+                });
+                if (!logRes.ok) throw new Error(`HTTP ${logRes.status}`);
+
+                // 2. Оновлюємо суму годин і скидаємо activeSession в null
+                const patchRes = await fetch(`${DB_BASE_URL}/generators/${selectedLocationId}.json`, {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        accumulatedHours: newTotalHours,
+                        activeSession: null
+                    })
+                });
+                if (!patchRes.ok) throw new Error(`HTTP ${patchRes.status}`);
+
+                const mins = Math.max(1, Math.round(elapsedMs / 60000));
+                showToast(`Генератор зупинено! Додано ${formatDurationShort(addedHours)} (${mins} хв).`, "success");
+                await syncFromFirebase(false);
+            } catch (err) {
+                console.error(err);
+                showToast("Помилка при збереженні зупинки.", "error");
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        // ЗАМІНА МАСЛА (ОБНУЛЕННЯ ДО 0.0 ГОД)
+        function openOilChangeModal() {
+            const currentName = document.getElementById('teacherNameInput').value.trim();
+            if (currentName) {
+                document.getElementById('oilChangerName').value = currentName;
+            }
+            openModal('oilChangeModal');
+        }
+
+        async function confirmOilChange(event) {
+            event.preventDefault();
+            if (!selectedLocationId || !generatorsMap[selectedLocationId]) return;
+            const loc = generatorsMap[selectedLocationId];
+
+            const techName = document.getElementById('oilChangerName').value.trim();
+            if (!techName) return;
+
+            const btn = document.getElementById('confirmOilBtn');
+            btn.disabled = true;
+
+            try {
+                const now = Date.now();
+                const prevHours = typeof loc.accumulatedHours === 'number' ? loc.accumulatedHours : 0;
+
+                const logEntry = {
+                    type: 'oil_change',
+                    user: techName,
+                    durationHours: 0,
+                    previousHours: Number(prevHours.toFixed(1)),
+                    timestamp: now,
+                    note: `Заміна масла (було ${prevHours.toFixed(1)} год)`
+                };
+
+                await fetch(`${DB_BASE_URL}/generators/${selectedLocationId}/logs.json`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(logEntry)
+                });
+
+                const updates = { accumulatedHours: 0 };
+                // Якщо генератор зараз працює під час обнулення — переносимо старт поточної сесії на зараз
+                if (loc.activeSession && loc.activeSession.startedAt) {
+                    updates.activeSession = {
+                        ...loc.activeSession,
+                        startedAt: now
+                    };
+                }
+
+                await fetch(`${DB_BASE_URL}/generators/${selectedLocationId}.json`, {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(updates)
+                });
+
+                alarmMutedForLocation[selectedLocationId] = false;
+                stopWarningAudioLoop();
+                closeModal('oilChangeModal');
+                showToast("Заміну масла зафіксовано! Лічильник обнулено до 0.0 год.", "success");
+                await syncFromFirebase(false);
+            } catch (err) {
+                console.error(err);
+                showToast("Помилка при фіксації заміни масла.", "error");
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        // РУЧНЕ ДОДАВАННЯ ВІДПРАЦЬОВАНОГО ЧАСУ
+        function openManualAddModal() {
+            const currentName = document.getElementById('teacherNameInput').value.trim();
+            if (currentName) {
+                document.getElementById('manualTeacherName').value = currentName;
+            }
+            openModal('manualAddModal');
+        }
+
+        async function submitManualHours(event) {
+            event.preventDefault();
+            if (!selectedLocationId || !generatorsMap[selectedLocationId]) return;
+
+            const teacherName = document.getElementById('manualTeacherName').value.trim();
+            const h = parseInt(document.getElementById('manualHours').value, 10) || 0;
+            const m = parseInt(document.getElementById('manualMinutes').value, 10) || 0;
+            const note = document.getElementById('manualNote').value.trim();
+
+            const addedHours = Number((h + (m / 60)).toFixed(3));
+            if (!teacherName || addedHours <= 0) {
+                showToast("Вкажіть коректний час роботи.", "error");
+                return;
+            }
+
+            const btn = document.getElementById('submitManualBtn');
+            btn.disabled = true;
+
+            try {
+                const freshRes = await fetch(`${DB_BASE_URL}/generators/${selectedLocationId}.json?t=${Date.now()}`);
+                const freshLoc = freshRes.ok ? await freshRes.json() : generatorsMap[selectedLocationId];
+                const currentAccumulated = typeof freshLoc.accumulatedHours === 'number' ? freshLoc.accumulatedHours : 0;
+                const newTotal = Number((currentAccumulated + addedHours).toFixed(3));
+                const now = Date.now();
+
+                const logEntry = {
+                    type: 'manual',
+                    user: teacherName,
+                    durationHours: addedHours,
+                    totalAfter: newTotal,
+                    note: note || 'Ручне додавання часу',
+                    timestamp: now
+                };
+
+                await fetch(`${DB_BASE_URL}/generators/${selectedLocationId}/logs.json`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(logEntry)
+                });
+
+                await fetch(`${DB_BASE_URL}/generators/${selectedLocationId}.json`, {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ accumulatedHours: newTotal })
+                });
+
+                document.getElementById('manualNote').value = '';
+                closeModal('manualAddModal');
+                showToast(`Додано +${formatDurationShort(addedHours)} до загального пробігу.`, "success");
+                await syncFromFirebase(false);
+            } catch (err) {
+                console.error(err);
+                showToast("Не вдалося додати час вручну.", "error");
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        // ДОДАВАННЯ НОВОЇ ЛОКАЦІЇ
+        function openAddLocationModal() {
+            document.getElementById('newLocationName').value = '';
+            openModal('addLocationModal');
+        }
+
+        async function confirmAddLocation(event) {
+            event.preventDefault();
+            const name = document.getElementById('newLocationName').value.trim();
+            if (!name) return;
+
+            const btn = document.getElementById('confirmLocationBtn');
+            btn.disabled = true;
+
+            try {
+                const newLoc = {
+                    name,
+                    accumulatedHours: 0,
+                    activeSession: null,
+                    createdAt: Date.now()
+                };
+
+                const res = await fetch(`${DB_BASE_URL}/generators.json`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(newLoc)
+                });
+
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const created = await res.json();
+
+                if (created && created.name) {
+                    selectedLocationId = created.name;
+                    localStorage.setItem('gen_selected_location', selectedLocationId);
+                }
+
+                closeModal('addLocationModal');
+                showToast(`Локацію «${name}» створено!`, "success");
+                await syncFromFirebase(false);
+            } catch (err) {
+                console.error(err);
+                showToast("Не вдалося створити локацію.", "error");
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        // РЕНДЕР ІСТОРІЇ ЗАПИСІВ
+        function renderHistory(loc) {
+            const listEl = document.getElementById('historyList');
+            const badgeEl = document.getElementById('historyCountBadge');
+
+            const rawLogs = loc.logs || {};
+            const logItems = Object.keys(rawLogs)
+                .map(key => ({ id: key, ...rawLogs[key] }))
+                .sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+
+            badgeEl.textContent = `${logItems.length} ${pluralizeRecords(logItems.length)}`;
+
+            if (logItems.length === 0) {
+                listEl.innerHTML = `
+                    <div class="text-center py-8 px-4 bg-slate-50 rounded-2xl border border-dashed border-slate-200">
+                        <p class="text-sm font-bold text-slate-500">Поки що немає записів по цій локації</p>
+                        <p class="text-xs text-slate-400 mt-1">Натисніть «Запустити генератор», коли увімкнете його.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            listEl.innerHTML = '';
+            logItems.forEach(item => {
+                const card = document.createElement('div');
+
+                if (item.type === 'oil_change') {
+                    card.className = "p-3.5 rounded-2xl bg-emerald-50/80 border border-emerald-200 flex items-center justify-between gap-3";
+                    card.innerHTML = `
+                        <div class="space-y-1 min-w-0">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="inline-flex items-center gap-1 text-[11px] font-extrabold bg-emerald-600 text-white px-2 py-0.5 rounded-md">
+                                    🛢️ ЗАМІНА МАСЛА
+                                </span>
+                                <span class="text-xs font-extrabold text-slate-900">${escapeHtml(item.user || 'Викладач')}</span>
+                                <span class="text-[11px] text-slate-400">${formatDateTime(item.timestamp)}</span>
+                            </div>
+                            <p class="text-xs text-emerald-900 font-medium">
+                                Лічильник обнулено (було ${(item.previousHours || 0).toFixed(1)} год)
+                            </p>
+                        </div>
+                        <button type="button" onclick="askDeleteLog('${item.id}')" class="text-slate-400 hover:text-red-600 p-1.5 rounded-lg transition shrink-0" title="Видалити запис">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        </button>
+                    `;
+                } else {
+                    const durStr = formatDurationShort(item.durationHours || 0);
+                    const timeRange = item.startedAt && item.stoppedAt
+                        ? `${formatTimeOnly(item.startedAt)} → ${formatTimeOnly(item.stoppedAt)}`
+                        : (item.note || 'Ручний запис');
+
+                    card.className = "p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center justify-between gap-3";
+                    card.innerHTML = `
+                        <div class="space-y-1 min-w-0">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="text-xs font-black bg-slate-900 text-amber-400 px-2.5 py-0.5 rounded-md">
+                                    +${durStr}
+                                </span>
+                                <span class="text-xs font-bold text-slate-900 truncate">${escapeHtml(item.user || 'Викладач')}</span>
+                                <span class="text-[11px] text-slate-400">${formatDateOnly(item.timestamp)}</span>
+                            </div>
+                            <p class="text-xs text-slate-600 font-medium">
+                                ${escapeHtml(timeRange)}${typeof item.totalAfter === 'number' ? ` • Разом: <strong class="text-slate-800">${item.totalAfter.toFixed(1)} год</strong>` : ''}
+                            </p>
+                        </div>
+                        <button type="button" onclick="askDeleteLog('${item.id}')" class="text-slate-400 hover:text-red-600 p-1.5 rounded-lg transition shrink-0" title="Видалити запис">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        </button>
+                    `;
+                }
+
+                listEl.appendChild(card);
+            });
+            lucide.createIcons();
+        }
+
+        // ВИДАЛЕННЯ ЗАПИСУ З ІСТОРІЇ ТА ПЕРЕРАХУНОК СУМИ
+        function askDeleteLog(logId) {
+            pendingDeleteLogId = logId;
+            openModal('deleteLogModal');
+        }
+
+        document.getElementById('confirmDeleteLogBtn').onclick = async function () {
+            if (!pendingDeleteLogId || !selectedLocationId || !generatorsMap[selectedLocationId]) return;
+
+            const btn = document.getElementById('confirmDeleteLogBtn');
+            btn.disabled = true;
+
+            try {
+                const loc = generatorsMap[selectedLocationId];
+                const targetLog = loc.logs ? loc.logs[pendingDeleteLogId] : null;
+
+                await fetch(`${DB_BASE_URL}/generators/${selectedLocationId}/logs/${pendingDeleteLogId}.json`, {
+                    method: 'DELETE'
+                });
+
+                if (targetLog && (targetLog.type === 'run' || targetLog.type === 'manual')) {
+                    const updatedHours = Math.max(0, Number(((loc.accumulatedHours || 0) - (targetLog.durationHours || 0)).toFixed(3)));
+                    await fetch(`${DB_BASE_URL}/generators/${selectedLocationId}.json`, {
+                        method: 'PATCH',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ accumulatedHours: updatedHours })
+                    });
+                }
+
+                showToast("Запис видалено.", "success");
+                await syncFromFirebase(false);
+            } catch (err) {
+                console.error(err);
+                showToast("Не вдалося видалити запис.", "error");
+            } finally {
+                btn.disabled = false;
+                pendingDeleteLogId = null;
+                closeModal('deleteLogModal');
+            }
+        };
+
+        // ЗВУКОВА СИГНАЛІЗАЦІЯ ЧЕРЕЗ WEB AUDIO API (ПРИ ДОСЯГНЕННІ 20 ГОДИН)
+        function unlockWebAudio() {
+            try {
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                if (!AudioContextClass) return;
+                if (!audioCtx) {
+                    audioCtx = new AudioContextClass();
+                }
+                if (audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
+            } catch (e) {}
+        }
+
+        function playSingleBeepPattern() {
+            try {
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                if (!AudioContextClass) return;
+                if (!audioCtx) audioCtx = new AudioContextClass();
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+
+                const now = audioCtx.currentTime;
+                const freqs = [880, 660, 880];
+                freqs.forEach((freq, idx) => {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(freq, now + idx * 0.22);
+
+                    gain.gain.setValueAtTime(0.001, now + idx * 0.22);
+                    gain.gain.exponentialRampToValueAtTime(0.25, now + idx * 0.22 + 0.03);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.22 + 0.18);
+
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(now + idx * 0.22);
+                    osc.stop(now + idx * 0.22 + 0.19);
+                });
+            } catch (e) {}
+        }
+
+        function startWarningAudioLoop() {
+            if (alarmInterval) return;
+            playSingleBeepPattern();
+            alarmInterval = setInterval(() => {
+                playSingleBeepPattern();
+            }, 6000);
+        }
+
+        function stopWarningAudioLoop() {
+            if (alarmInterval) {
+                clearInterval(alarmInterval);
+                alarmInterval = null;
+            }
+        }
+
+        function acknowledgeAlarm() {
+            if (selectedLocationId) {
+                alarmMutedForLocation[selectedLocationId] = true;
+            }
+            stopWarningAudioLoop();
+            const muteRow = document.getElementById('muteAlertRow');
+            if (muteRow) muteRow.classList.add('hidden');
+        }
+
+        // УТИЛІТИ МОДАЛОК ТА ФОРМАТУВАННЯ
+        function openModal(id) {
+            const el = document.getElementById(id);
+            el.classList.remove('hidden');
+            el.classList.add('flex');
+            lucide.createIcons();
+        }
+
+        function closeModal(id) {
+            const el = document.getElementById(id);
+            el.classList.add('hidden');
+            el.classList.remove('flex');
+        }
+
+        function showToast(msg, type = "success") {
+            const container = document.getElementById('toastContainer');
+            const el = document.createElement('div');
+            const bg = type === "error" ? "bg-red-600 border-red-700" : "bg-slate-900 border-slate-700";
+            el.className = `${bg} text-white border px-4 py-3 rounded-2xl shadow-xl text-xs font-bold pointer-events-auto transition-opacity`;
+            el.textContent = msg;
+            container.appendChild(el);
+            setTimeout(() => {
+                el.style.opacity = '0';
+                setTimeout(() => el.remove(), 300);
+            }, 3500);
+        }
+
+        function formatHMS(ms) {
+            const totalSec = Math.floor(ms / 1000);
+            const h = Math.floor(totalSec / 3600);
+            const m = Math.floor((totalSec % 3600) / 60);
+            const s = totalSec % 60;
+            return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+        }
+
+        function formatDurationShort(hoursFloat) {
+            const totalMins = Math.round(hoursFloat * 60);
+            const h = Math.floor(totalMins / 60);
+            const m = totalMins % 60;
+            if (h === 0) return `${m} хв`;
+            if (m === 0) return `${h} год`;
+            return `${h} год ${m} хв`;
+        }
+
+        function formatTimeOnly(ts) {
+            return new Date(ts).toLocaleTimeString('uk-UA', { hour: '2-digit', minute: '2-digit' });
+        }
+
+        function formatDateOnly(ts) {
+            return new Date(ts).toLocaleDateString('uk-UA', { day: '2-digit', month: '2-digit' });
+        }
+
+        function formatDateTime(ts) {
+            return `${formatDateOnly(ts)} о ${formatTimeOnly(ts)}`;
+        }
+
+        function pluralizeRecords(n) {
+            const mod10 = n % 10;
+            const mod100 = n % 100;
+            if (mod10 === 1 && mod100 !== 11) return 'запис';
+            if (mod10 >= 2 && mod10 <= 4 && (mod100 < 10 || mod100 >= 20)) return 'записи';
+            return 'записів';
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str).replace(/[&<>"']/g, m => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[m]));
+        }
+    </script>
+</body>
+</html>
