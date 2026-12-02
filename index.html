@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Облік мотогодин генератора</title>
+    <title>Технічний облік: Генератори та Балони</title>
     <!-- Підключення Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Підключення шрифту Inter -->
@@ -17,15 +17,12 @@
             color: #0f172a;
             -webkit-tap-highlight-color: transparent;
         }
-        /* Моноширинні цифри для живого секундоміра, щоб не стрибали */
         .tabular-nums {
             font-variant-numeric: tabular-nums;
         }
-        /* Плавна анімація прогрес-бару */
         .progress-fill {
             transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.4s ease;
         }
-        /* Приховування скролбару для вкладок локацій */
         .no-scrollbar::-webkit-scrollbar {
             display: none;
         }
@@ -41,11 +38,15 @@
     <header class="bg-slate-900 text-white sticky top-0 z-30 shadow-md">
         <div class="max-w-2xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
             <div class="flex items-center gap-2.5 min-w-0">
-                <div class="bg-amber-500 text-slate-950 p-2 rounded-xl shadow-sm shrink-0">
-                    <i data-lucide="zap" class="w-5 h-5 stroke-[2.5]"></i>
+                <!-- Кнопка повернення на головний екран (видима у підрозділах) -->
+                <button type="button" id="backHomeBtn" onclick="switchView('home')" class="hidden shrink-0 bg-slate-800 hover:bg-slate-700 active:bg-slate-600 text-slate-200 p-2 rounded-xl border border-slate-700 transition" title="На головну">
+                    <i data-lucide="arrow-left" class="w-5 h-5"></i>
+                </button>
+                <div id="headerIconBox" class="bg-amber-500 text-slate-950 p-2 rounded-xl shadow-sm shrink-0">
+                    <i id="headerIcon" data-lucide="wrench" class="w-5 h-5 stroke-[2.5]"></i>
                 </div>
                 <div class="min-w-0">
-                    <h1 class="font-extrabold text-base sm:text-lg leading-tight tracking-tight truncate">Облік мотогодин</h1>
+                    <h1 id="headerTitle" class="font-extrabold text-base sm:text-lg leading-tight tracking-tight truncate">Технічний облік</h1>
                     <!-- Індикатор синхронізації з Firebase -->
                     <div id="syncIndicator" class="flex items-center gap-1.5 text-[11px] text-slate-400 font-medium mt-0.5">
                         <span id="syncDot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse shrink-0"></span>
@@ -53,9 +54,17 @@
                     </div>
                 </div>
             </div>
-            <button type="button" onclick="openManualAddModal()" class="shrink-0 flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 active:bg-slate-600 text-slate-200 text-xs font-bold px-3 py-2.5 rounded-xl border border-slate-700 transition">
+
+            <!-- Кнопка ручного додавання годин (видима лише в розділі генератора) -->
+            <button type="button" id="manualAddHeaderBtn" onclick="openManualAddModal()" class="hidden shrink-0 flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 active:bg-slate-600 text-slate-200 text-xs font-bold px-3 py-2.5 rounded-xl border border-slate-700 transition">
                 <i data-lucide="clock-4" class="w-4 h-4 text-amber-400"></i>
                 <span>+ Додати вручну</span>
+            </button>
+
+            <!-- Кнопка меню (видима у підрозділах) -->
+            <button type="button" id="homeTextBtn" onclick="switchView('home')" class="hidden shrink-0 items-center gap-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold px-3 py-2.5 rounded-xl border border-slate-700 transition">
+                <i data-lucide="layout-grid" class="w-4 h-4 text-slate-300"></i>
+                <span class="hidden sm:inline">Меню</span>
             </button>
         </div>
     </header>
@@ -69,10 +78,10 @@
         <!-- Індикатор початкового завантаження -->
         <div id="loadingBanner" class="bg-white rounded-3xl p-8 shadow-sm border border-slate-200 flex flex-col items-center justify-center text-center space-y-3">
             <div class="w-9 h-9 border-4 border-amber-500 border-t-transparent rounded-full animate-spin"></div>
-            <p class="text-sm font-semibold text-slate-600">Завантаження даних генераторів...</p>
+            <p class="text-sm font-semibold text-slate-600">Завантаження даних з бази...</p>
         </div>
 
-        <!-- Банер помилки доступу до Firebase (якщо закінчиться 30-денний тестовий період) -->
+        <!-- Банер помилки доступу до Firebase -->
         <div id="firebaseErrorBanner" class="hidden bg-red-50 border-2 border-red-300 rounded-3xl p-5 space-y-2 text-red-950">
             <div class="flex items-center gap-2 font-black text-sm text-red-700">
                 <i data-lucide="wifi-off" class="w-5 h-5 shrink-0"></i>
@@ -83,8 +92,70 @@
             </p>
         </div>
 
-        <!-- Головний інтерфейс -->
-        <div id="appContent" class="hidden space-y-5">
+        <!-- ========================================================= -->
+        <!-- ЕКРАН 0: СТАРТОВЕ МЕНЮ (2 ВЕЛИКІ КНОПКИ)                  -->
+        <!-- ========================================================= -->
+        <div id="homeView" class="hidden space-y-4 pt-2">
+            <div class="px-1">
+                <h2 class="text-lg sm:text-xl font-black text-slate-900 tracking-tight">Оберіть розділ обліку</h2>
+                <p class="text-xs text-slate-500 font-medium mt-0.5">Дані синхронізуються автоматично для всіх працівників</p>
+            </div>
+
+            <div class="grid grid-cols-1 gap-4">
+                <!-- Кнопка 1: Обслуговування генератора -->
+                <button type="button" onclick="switchView('generator')"
+                    class="group w-full text-left bg-white hover:bg-amber-50/40 active:scale-[0.99] rounded-3xl p-6 shadow-sm border-2 border-slate-200 hover:border-amber-500 transition-all flex items-center justify-between gap-4 cursor-pointer">
+                    <div class="flex items-center gap-4 min-w-0">
+                        <div class="w-14 h-14 rounded-2xl bg-amber-500 text-slate-950 flex items-center justify-center shrink-0 shadow-md shadow-amber-500/20 group-hover:scale-105 transition-transform">
+                            <i data-lucide="zap" class="w-7 h-7 stroke-[2.5]"></i>
+                        </div>
+                        <div class="min-w-0 space-y-1">
+                            <div class="text-lg sm:text-xl font-black text-slate-900 leading-tight">
+                                Обслуговування генератора
+                            </div>
+                            <p class="text-xs text-slate-500 font-medium">
+                                Мотогодини, таймер роботи та заміна масла (ліміт 20 год)
+                            </p>
+                            <div id="homeGenStatusBadge" class="pt-1 flex flex-wrap gap-1.5">
+                                <!-- Статус заповнюється через JS -->
+                            </div>
+                        </div>
+                    </div>
+                    <div class="w-10 h-10 rounded-full bg-slate-100 group-hover:bg-amber-500 group-hover:text-slate-950 text-slate-500 flex items-center justify-center shrink-0 transition-colors">
+                        <i data-lucide="chevron-right" class="w-5 h-5 stroke-[2.5]"></i>
+                    </div>
+                </button>
+
+                <!-- Кнопка 2: Обслуговування балона -->
+                <button type="button" onclick="switchView('cylinder')"
+                    class="group w-full text-left bg-white hover:bg-blue-50/40 active:scale-[0.99] rounded-3xl p-6 shadow-sm border-2 border-slate-200 hover:border-blue-600 transition-all flex items-center justify-between gap-4 cursor-pointer">
+                    <div class="flex items-center gap-4 min-w-0">
+                        <div class="w-14 h-14 rounded-2xl bg-blue-600 text-white flex items-center justify-center shrink-0 shadow-md shadow-blue-600/20 group-hover:scale-105 transition-transform">
+                            <i data-lucide="flame" class="w-7 h-7 stroke-[2.5]"></i>
+                        </div>
+                        <div class="min-w-0 space-y-1">
+                            <div class="text-lg sm:text-xl font-black text-slate-900 leading-tight">
+                                Обслуговування балона
+                            </div>
+                            <p class="text-xs text-slate-500 font-medium">
+                                Облік заправок по об'єктах (8 галочок до планового ТО)
+                            </p>
+                            <div id="homeCylStatusBadge" class="pt-1 flex flex-wrap gap-1.5">
+                                <!-- Статус заповнюється через JS -->
+                            </div>
+                        </div>
+                    </div>
+                    <div class="w-10 h-10 rounded-full bg-slate-100 group-hover:bg-blue-600 group-hover:text-white text-slate-500 flex items-center justify-center shrink-0 transition-colors">
+                        <i data-lucide="chevron-right" class="w-5 h-5 stroke-[2.5]"></i>
+                    </div>
+                </button>
+            </div>
+        </div>
+
+        <!-- ========================================================= -->
+        <!-- ЕКРАН 1: ОБСЛУГОВУВАННЯ ГЕНЕРАТОРА                        -->
+        <!-- ========================================================= -->
+        <div id="generatorView" class="hidden space-y-5">
 
             <!-- Вибір локації -->
             <section class="space-y-2">
@@ -139,7 +210,7 @@
                     </p>
                 </div>
 
-                <!-- БЛОК 2: КОЛИ ГЕНЕРАТОР ПРАЦЮЄ (Живий таймер + Кнопка Зупинити) -->
+                <!-- БЛОК 2: КОЛИ ГЕНЕРАТОР ПРАЦЮЄ -->
                 <div id="runningPanel" class="hidden space-y-4">
                     <div class="bg-slate-900 text-white rounded-2xl p-5 text-center space-y-2 shadow-inner relative overflow-hidden">
                         <div class="text-[11px] font-bold uppercase tracking-widest text-emerald-400 flex items-center justify-center gap-1.5">
@@ -147,7 +218,6 @@
                             <span>Поточна сесія роботи</span>
                         </div>
                         
-                        <!-- Живий секундомір -->
                         <div id="liveStopwatch" class="text-4xl sm:text-5xl font-black tracking-wider tabular-nums text-white py-1">
                             00:00:00
                         </div>
@@ -185,7 +255,6 @@
                     </button>
                 </div>
 
-                <!-- Візуальна шкала прогресу -->
                 <div class="space-y-2">
                     <div class="flex items-center justify-between text-xs font-bold">
                         <span id="progressStatusLabel" class="text-emerald-700">Норма</span>
@@ -230,7 +299,54 @@
             </section>
 
         </div>
+
+        <!-- ========================================================= -->
+        <!-- ЕКРАН 2: ОБСЛУГОВУВАННЯ БАЛОНА                            -->
+        <!-- ========================================================= -->
+        <div id="cylinderView" class="hidden space-y-5">
+
+            <!-- Перелік об'єктів вгорі -->
+            <section class="space-y-2">
+                <div class="flex items-center justify-between px-1">
+                    <span class="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+                        <i data-lucide="building-2" class="w-3.5 h-3.5"></i> Оберіть об'єкт
+                    </span>
+                    <button type="button" onclick="openAddCylObjectModal()" class="text-xs font-bold text-blue-600 hover:text-blue-700 flex items-center gap-1 py-1 px-2.5 rounded-lg hover:bg-blue-50 transition">
+                        <i data-lucide="plus" class="w-3.5 h-3.5"></i> + Додати об'єкт
+                    </button>
+                </div>
+
+                <div id="cylObjectTabs" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+                    <!-- Вкладки об'єктів генеруються через JS -->
+                </div>
+            </section>
+
+            <!-- Заголовок обраного об'єкта та кнопка додавання балона -->
+            <section class="bg-white rounded-3xl p-5 shadow-sm border border-slate-200 flex items-center justify-between gap-3">
+                <div class="min-w-0">
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Об'єкт</span>
+                    <h2 id="currentCylObjectTitle" class="text-xl sm:text-2xl font-black text-slate-900 tracking-tight truncate">—</h2>
+                    <p id="currentCylObjectSummary" class="text-xs text-slate-500 font-medium mt-0.5">0 балонів</p>
+                </div>
+                <button type="button" onclick="openAddCylinderModal()"
+                    class="shrink-0 flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 active:scale-[0.98] text-white text-xs font-extrabold px-4 py-3 rounded-2xl shadow-sm transition cursor-pointer">
+                    <i data-lucide="plus" class="w-4 h-4 stroke-[2.5]"></i>
+                    <span>Додати балон</span>
+                </button>
+            </section>
+
+            <!-- Список балонів обраного об'єкта -->
+            <section id="cylindersList" class="space-y-3.5">
+                <!-- Картки балонів генеруються через JS -->
+            </section>
+
+        </div>
+
     </main>
+
+    <!-- ========================================================= -->
+    <!-- МОДАЛЬНІ ВІКНА ДЛЯ ГЕНЕРАТОРА                             -->
+    <!-- ========================================================= -->
 
     <!-- МОДАЛЬНЕ ВІКНО 1: Заміна масла виконана -->
     <div id="oilChangeModal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
@@ -318,7 +434,7 @@
         </div>
     </div>
 
-    <!-- МОДАЛЬНЕ ВІКНО 3: Додати нову локацію -->
+    <!-- МОДАЛЬНЕ ВІКНО 3: Додати нову локацію генератора -->
     <div id="addLocationModal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
         <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4">
             <div class="flex items-center justify-between border-b border-slate-100 pb-3">
@@ -349,7 +465,7 @@
         </div>
     </div>
 
-    <!-- МОДАЛЬНЕ ВІКНО 4: Видалення запису -->
+    <!-- МОДАЛЬНЕ ВІКНО 4: Видалення запису історії генератора -->
     <div id="deleteLogModal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
         <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl space-y-4">
             <div class="flex items-center gap-3 text-red-600">
@@ -372,61 +488,243 @@
         </div>
     </div>
 
+    <!-- ========================================================= -->
+    <!-- МОДАЛЬНІ ВІКНА ДЛЯ БАЛОНІВ                                -->
+    <!-- ========================================================= -->
+
+    <!-- МОДАЛЬНЕ ВІКНО 5: Додати новий об'єкт для балонів -->
+    <div id="addCylObjectModal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <h3 class="font-extrabold text-base text-slate-900 flex items-center gap-2">
+                    <i data-lucide="building-2" class="w-5 h-5 text-blue-600"></i>
+                    Додати новий об'єкт
+                </h3>
+                <button type="button" onclick="closeModal('addCylObjectModal')" class="p-1.5 rounded-xl text-slate-400 hover:bg-slate-100">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <form onsubmit="confirmAddCylObject(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5">Назва об'єкта <span class="text-red-500">*</span></label>
+                    <input type="text" id="newCylObjectName" required placeholder="Напр.: Київ, Позняки"
+                        class="w-full px-4 py-3 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5">Скільки балонів створити одразу?</label>
+                    <input type="number" id="initialCylinderCount" min="1" max="20" value="4" required
+                        class="w-full px-4 py-3 bg-slate-50 border border-slate-300 rounded-xl text-sm font-bold focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div class="flex gap-2.5 pt-1">
+                    <button type="button" onclick="closeModal('addCylObjectModal')" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm py-3 rounded-xl transition">
+                        Скасувати
+                    </button>
+                    <button type="submit" id="confirmCylObjectBtn" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm py-3 rounded-xl shadow-sm transition">
+                        Додати об'єкт
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- МОДАЛЬНЕ ВІКНО 6: Додати новий балон на об'єкт -->
+    <div id="addCylinderModal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <h3 class="font-extrabold text-base text-slate-900 flex items-center gap-2">
+                    <i data-lucide="flame" class="w-5 h-5 text-blue-600"></i>
+                    Додати балон
+                </h3>
+                <button type="button" onclick="closeModal('addCylinderModal')" class="p-1.5 rounded-xl text-slate-400 hover:bg-slate-100">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <form onsubmit="confirmAddCylinder(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5">Назва / номер балона <span class="text-red-500">*</span></label>
+                    <input type="text" id="newCylinderName" required placeholder="Напр.: Балон 5"
+                        class="w-full px-4 py-3 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div class="flex gap-2.5 pt-1">
+                    <button type="button" onclick="closeModal('addCylinderModal')" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm py-3 rounded-xl transition">
+                        Скасувати
+                    </button>
+                    <button type="submit" id="confirmAddCylinderBtn" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm py-3 rounded-xl shadow-sm transition">
+                        Додати
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- МОДАЛЬНЕ ВІКНО 7: Підтвердження ТО балона (скидання 8 галочок) -->
+    <div id="resetCylinderToModal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl space-y-4">
+            <div class="flex items-center gap-3 text-emerald-700">
+                <div class="bg-emerald-100 p-2.5 rounded-xl">
+                    <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+                </div>
+                <h3 class="font-extrabold text-base text-slate-900">ТО балона пройдено?</h3>
+            </div>
+            <p id="resetCylinderToDesc" class="text-xs text-slate-600 leading-relaxed">
+                Усі 8 галочок заправок буде скинуто на 0 для нового циклу, а лічильник пройдених ТО збільшиться на 1.
+            </p>
+            <div class="flex gap-2.5 pt-1">
+                <button type="button" onclick="closeModal('resetCylinderToModal')" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm py-2.5 rounded-xl transition">
+                    Скасувати
+                </button>
+                <button type="button" id="confirmResetCylinderToBtn" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm py-2.5 rounded-xl transition">
+                    Скинути (0/8)
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- МОДАЛЬНЕ ВІКНО 8: Видалення балона -->
+    <div id="deleteCylinderModal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl space-y-4">
+            <div class="flex items-center gap-3 text-red-600">
+                <div class="bg-red-100 p-2.5 rounded-xl">
+                    <i data-lucide="trash-2" class="w-5 h-5"></i>
+                </div>
+                <h3 class="font-extrabold text-base text-slate-900">Видалити балон?</h3>
+            </div>
+            <p id="deleteCylinderDesc" class="text-xs text-slate-600 leading-relaxed">
+                Цей балон буде видалено зі списку об'єкта.
+            </p>
+            <div class="flex gap-2.5 pt-1">
+                <button type="button" onclick="closeModal('deleteCylinderModal')" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm py-2.5 rounded-xl transition">
+                    Скасувати
+                </button>
+                <button type="button" id="confirmDeleteCylinderBtn" class="flex-1 bg-red-600 hover:bg-red-700 text-white font-bold text-sm py-2.5 rounded-xl transition">
+                    Видалити
+                </button>
+            </div>
+        </div>
+    </div>
+
     <!-- Логіка підключення до Firebase Realtime Database через REST API -->
     <script>
-        // URL вашої бази даних Firebase Realtime Database
         const DB_BASE_URL = "https://oblk-61474-default-rtdb.firebaseio.com";
         const OIL_LIMIT_HOURS = 20.0;
+        const MAX_CYLINDER_FILLS = 8;
         const POLL_INTERVAL_MS = 3000;
 
-        // Стан додатку
-        let generatorsMap = {}; // { locId: { name, accumulatedHours, activeSession, logs, createdAt } }
+        // Поточний екран: 'home' | 'generator' | 'cylinder'
+        let currentView = 'home';
+
+        // Стан генераторів
+        let generatorsMap = {};
         let selectedLocationId = localStorage.getItem('gen_selected_location') || null;
         let tickerInterval = null;
         let pollInterval = null;
         let isFetching = false;
         let pendingDeleteLogId = null;
-        let alarmMutedForLocation = {}; // { locId: true }
+        let alarmMutedForLocation = {};
         let alarmInterval = null;
         let audioCtx = null;
+
+        // Стан газових балонів
+        let cylObjectsMap = {}; // { objId: { name, createdAt, cylinders: { cylId: { name, checks: [bool x 8], toCount, order } } } }
+        let selectedCylObjectId = localStorage.getItem('cyl_selected_object') || null;
+        let pendingResetCylId = null;
+        let pendingDeleteCylId = null;
 
         // Ініціалізація при завантаженні сторінки
         window.onload = async function () {
             lucide.createIcons();
 
-            // Відновлюємо збережене ім'я викладача з пам'яті телефону
             const savedName = localStorage.getItem('gen_teacher_name') || '';
             if (savedName) {
                 document.getElementById('teacherNameInput').value = savedName;
                 document.getElementById('savedNameBadge').classList.remove('hidden');
             }
 
-            // Початкове завантаження даних з Firebase
             await syncFromFirebase(true);
 
-            // Запускаємо опитування бази кожні 3 секунди для синхронізації між усіма викладачами
             pollInterval = setInterval(() => {
                 if (!document.hidden) {
                     syncFromFirebase(false);
                 }
             }, POLL_INTERVAL_MS);
 
-            // Миттєве оновлення при поверненні у вкладку / розблокуванні телефону
             document.addEventListener('visibilitychange', () => {
                 if (!document.hidden) {
                     syncFromFirebase(false);
                 }
             });
 
-            // Запускаємо локальний секунддомір (оновлення щосекунди)
             tickerInterval = setInterval(() => {
                 if (!selectedLocationId || !generatorsMap[selectedLocationId]) return;
                 const loc = generatorsMap[selectedLocationId];
-                updateLiveTimerAndProgress(loc);
+                if (currentView === 'generator') {
+                    updateLiveTimerAndProgress(loc);
+                }
             }, 1000);
         };
 
-        // Збереження імені викладача у localStorage
+        // ПЕРЕМИКАННЯ МІЖ ЕКРАНАМИ: Головна ('home'), Генератор ('generator'), Балон ('cylinder')
+        function switchView(viewName) {
+            currentView = viewName;
+
+            const homeView = document.getElementById('homeView');
+            const genView = document.getElementById('generatorView');
+            const cylView = document.getElementById('cylinderView');
+
+            const backBtn = document.getElementById('backHomeBtn');
+            const homeTextBtn = document.getElementById('homeTextBtn');
+            const manualBtn = document.getElementById('manualAddHeaderBtn');
+            const headerTitle = document.getElementById('headerTitle');
+            const headerIconBox = document.getElementById('headerIconBox');
+            const headerIcon = document.getElementById('headerIcon');
+
+            homeView.classList.add('hidden');
+            genView.classList.add('hidden');
+            cylView.classList.add('hidden');
+
+            if (viewName === 'home') {
+                stopWarningAudioLoop();
+                homeView.classList.remove('hidden');
+                backBtn.classList.add('hidden');
+                homeTextBtn.classList.add('hidden');
+                homeTextBtn.classList.remove('flex');
+                manualBtn.classList.add('hidden');
+
+                headerTitle.textContent = "Технічний облік";
+                headerIconBox.className = "bg-amber-500 text-slate-950 p-2 rounded-xl shadow-sm shrink-0";
+                headerIcon.setAttribute('data-lucide', 'wrench');
+                renderHomeSummaryBadges();
+            } else if (viewName === 'generator') {
+                genView.classList.remove('hidden');
+                backBtn.classList.remove('hidden');
+                homeTextBtn.classList.add('hidden');
+                homeTextBtn.classList.remove('flex');
+                manualBtn.classList.remove('hidden');
+
+                headerTitle.textContent = "Обслуговування генератора";
+                headerIconBox.className = "bg-amber-500 text-slate-950 p-2 rounded-xl shadow-sm shrink-0";
+                headerIcon.setAttribute('data-lucide', 'zap');
+                renderGeneratorUI();
+            } else if (viewName === 'cylinder') {
+                stopWarningAudioLoop();
+                cylView.classList.remove('hidden');
+                backBtn.classList.remove('hidden');
+                homeTextBtn.classList.remove('hidden');
+                homeTextBtn.classList.add('flex');
+                manualBtn.classList.add('hidden');
+
+                headerTitle.textContent = "Обслуговування балона";
+                headerIconBox.className = "bg-blue-600 text-white p-2 rounded-xl shadow-sm shrink-0";
+                headerIcon.setAttribute('data-lucide', 'flame');
+                renderCylinderUI();
+            }
+
+            lucide.createIcons();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
         function handleTeacherNameChange(val) {
             const trimmed = val.trim();
             localStorage.setItem('gen_teacher_name', trimmed);
@@ -438,52 +736,69 @@
             }
         }
 
-        // Отримання актуальних даних із Firebase Realtime Database
+        // СИНХРОНІЗАЦІЯ ОБОХ РОЗДІЛІВ ІЗ FIREBASE
         async function syncFromFirebase(isInitial = false) {
             if (isFetching) return;
             isFetching = true;
 
             try {
-                const response = await fetch(`${DB_BASE_URL}/generators.json?t=${Date.now()}`);
-                if (!response.ok) {
-                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                const [genRes, cylRes] = await Promise.all([
+                    fetch(`${DB_BASE_URL}/generators.json?t=${Date.now()}`),
+                    fetch(`${DB_BASE_URL}/cylinders.json?t=${Date.now()}`)
+                ]);
+
+                if (!genRes.ok) {
+                    throw new Error(`HTTP ${genRes.status}: ${genRes.statusText}`);
                 }
 
-                const data = await response.json();
-
-                // Якщо база ще порожня — створюємо 3 базові локації
-                if (!data || Object.keys(data).length === 0) {
-                    await seedInitialLocations();
-                    isFetching = false;
-                    await syncFromFirebase(isInitial);
-                    return;
+                let genData = await genRes.json();
+                if (!genData || Object.keys(genData).length === 0) {
+                    await seedInitialGeneratorLocations();
+                    const retryGen = await fetch(`${DB_BASE_URL}/generators.json?t=${Date.now()}`);
+                    genData = await retryGen.json();
                 }
+                generatorsMap = genData || {};
 
-                generatorsMap = data;
+                let cylData = cylRes.ok ? await cylRes.json() : null;
+                if (!cylData || Object.keys(cylData).length === 0) {
+                    await seedInitialCylinderObjects();
+                    const retryCyl = await fetch(`${DB_BASE_URL}/cylinders.json?t=${Date.now()}`);
+                    cylData = await retryCyl.json();
+                }
+                cylObjectsMap = cylData || {};
 
-                // Оновлюємо індикатор синхронізації в шапці
                 setSyncStatus('online');
                 document.getElementById('firebaseErrorBanner').classList.add('hidden');
 
-                // Вибираємо першу доступну локацію, якщо поточна не задана
-                const ids = getSortedLocationIds();
+                // Перевірка вибраної локації генератора
+                const genIds = getSortedLocationIds();
                 if (!selectedLocationId || !generatorsMap[selectedLocationId]) {
-                    selectedLocationId = ids[0];
+                    selectedLocationId = genIds[0];
                     localStorage.setItem('gen_selected_location', selectedLocationId);
+                }
+
+                // Перевірка вибраного об'єкта балонів
+                const cylObjIds = getSortedCylObjectIds();
+                if (!selectedCylObjectId || !cylObjectsMap[selectedCylObjectId]) {
+                    selectedCylObjectId = cylObjIds[0];
+                    localStorage.setItem('cyl_selected_object', selectedCylObjectId);
                 }
 
                 if (isInitial) {
                     document.getElementById('loadingBanner').classList.add('hidden');
-                    document.getElementById('appContent').classList.remove('hidden');
+                    switchView('home');
+                } else {
+                    renderHomeSummaryBadges();
+                    if (currentView === 'generator') renderGeneratorUI();
+                    if (currentView === 'cylinder') renderCylinderUI();
                 }
-
-                renderUI();
             } catch (err) {
                 console.error("Помилка синхронізації Firebase:", err);
                 setSyncStatus('error');
 
                 if (isInitial) {
                     document.getElementById('loadingBanner').classList.add('hidden');
+                    document.getElementById('homeView').classList.remove('hidden');
                 }
                 const errBanner = document.getElementById('firebaseErrorBanner');
                 const errDetails = document.getElementById('firebaseErrorDetails');
@@ -494,48 +809,65 @@
             }
         }
 
-        // Створення початкових локацій у базі
-        async function seedInitialLocations() {
+        // Початкові локації для генераторів (якщо база порожня)
+        async function seedInitialGeneratorLocations() {
             const initialData = {
-                vyshneve: {
-                    name: "Вишневе",
-                    accumulatedHours: 0,
-                    activeSession: null,
-                    createdAt: Date.now()
-                },
-                l_parus: {
-                    name: "Ль Парус",
-                    accumulatedHours: 0,
-                    activeSession: null,
-                    createdAt: Date.now() + 10
-                },
-                vosmynig: {
-                    name: "Восьминіг",
-                    accumulatedHours: 0,
-                    activeSession: null,
-                    createdAt: Date.now() + 20
-                }
+                vyshneve: { name: "Вишневе", accumulatedHours: 0, activeSession: null, createdAt: Date.now() },
+                l_parus: { name: "Ль Парус", accumulatedHours: 0, activeSession: null, createdAt: Date.now() + 10 },
+                vosmynig: { name: "Восьминіг", accumulatedHours: 0, activeSession: null, createdAt: Date.now() + 20 }
             };
-
-            const res = await fetch(`${DB_BASE_URL}/generators.json`, {
+            await fetch(`${DB_BASE_URL}/generators.json`, {
                 method: 'PUT',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(initialData)
             });
-
-            if (!res.ok) {
-                throw new Error(`Помилка створення початкових локацій (HTTP ${res.status})`);
-            }
         }
 
-        // Сортування ID локацій за часом створення
-        function getSortedLocationIds() {
-            return Object.keys(generatorsMap).sort((a, b) => {
-                return (generatorsMap[a].createdAt || 0) - (generatorsMap[b].createdAt || 0);
+        // Початкові об'єкти та балони (Київ, Манхеттен / Паладіум / Драгоманова / Варшавський)
+        function buildDefaultCylinders(count = 4) {
+            const obj = {};
+            for (let i = 1; i <= count; i++) {
+                obj[`cyl_${i}`] = {
+                    name: `Балон ${i}`,
+                    checks: [false, false, false, false, false, false, false, false],
+                    toCount: 0,
+                    order: i
+                };
+            }
+            return obj;
+        }
+
+        async function seedInitialCylinderObjects() {
+            const now = Date.now();
+            const initialObjects = {
+                kyiv_manhattan: {
+                    name: "Київ, Манхеттен",
+                    createdAt: now,
+                    cylinders: buildDefaultCylinders(4)
+                },
+                kyiv_palladium: {
+                    name: "Київ, Паладіум",
+                    createdAt: now + 10,
+                    cylinders: buildDefaultCylinders(4)
+                },
+                kyiv_drahomanova: {
+                    name: "Київ, Драгоманова",
+                    createdAt: now + 20,
+                    cylinders: buildDefaultCylinders(4)
+                },
+                kyiv_varshavskyi: {
+                    name: "Київ, Варшавський",
+                    createdAt: now + 30,
+                    cylinders: buildDefaultCylinders(4)
+                }
+            };
+            await fetch(`${DB_BASE_URL}/cylinders.json`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(initialObjects)
             });
         }
 
-        // Статус підключення у верхній панелі
         function setSyncStatus(state) {
             const dot = document.getElementById('syncDot');
             const text = document.getElementById('syncText');
@@ -550,8 +882,473 @@
             }
         }
 
-        // Повне перемальовування інтерфейсу для обраної локації
-        function renderUI() {
+        // СТАТУСНІ ПЛАШКИ НА ГОЛОВНОМУ ЕКРАНІ
+        function renderHomeSummaryBadges() {
+            const genBadgeContainer = document.getElementById('homeGenStatusBadge');
+            const cylBadgeContainer = document.getElementById('homeCylStatusBadge');
+            if (!genBadgeContainer || !cylBadgeContainer) return;
+
+            // Підрахунок стану генераторів
+            let activeGens = 0;
+            let criticalGens = 0;
+            Object.values(generatorsMap).forEach(loc => {
+                if (loc.activeSession) activeGens++;
+                const liveAdd = (loc.activeSession && loc.activeSession.startedAt)
+                    ? Math.max(0, Date.now() - loc.activeSession.startedAt) / 3600000
+                    : 0;
+                if ((loc.accumulatedHours || 0) + liveAdd >= OIL_LIMIT_HOURS) criticalGens++;
+            });
+
+            let genBadgesHtml = '';
+            if (activeGens > 0) {
+                genBadgesHtml += `<span class="inline-flex items-center gap-1.5 text-[11px] font-extrabold bg-emerald-100 text-emerald-800 px-2.5 py-0.5 rounded-full">
+                    <span class="w-2 h-2 rounded-full bg-emerald-600 animate-ping"></span> Працює зараз: ${activeGens}
+                </span>`;
+            }
+            if (criticalGens > 0) {
+                genBadgesHtml += `<span class="inline-flex items-center gap-1 text-[11px] font-extrabold bg-red-100 text-red-700 px-2.5 py-0.5 rounded-full">
+                    🚨 Заміна масла: ${criticalGens}
+                </span>`;
+            }
+            if (!genBadgesHtml) {
+                genBadgesHtml = `<span class="text-[11px] font-bold bg-slate-100 text-slate-600 px-2.5 py-0.5 rounded-full">Усі генератори в нормі</span>`;
+            }
+            genBadgeContainer.innerHTML = genBadgesHtml;
+
+            // Підрахунок стану балонів
+            let totalCyls = 0;
+            let needToCyls = 0;
+            Object.values(cylObjectsMap).forEach(obj => {
+                const cyls = obj.cylinders ? Object.values(obj.cylinders) : [];
+                totalCyls += cyls.length;
+                cyls.forEach(c => {
+                    if (countCheckedFills(c.checks) >= MAX_CYLINDER_FILLS) needToCyls++;
+                });
+            });
+
+            let cylBadgesHtml = '';
+            if (needToCyls > 0) {
+                cylBadgesHtml += `<span class="inline-flex items-center gap-1 text-[11px] font-extrabold bg-red-600 text-white px-2.5 py-0.5 rounded-full animate-pulse">
+                    🚨 Потрібне ТО: ${needToCyls} балон(ів)
+                </span>`;
+            } else {
+                cylBadgesHtml = `<span class="text-[11px] font-bold bg-blue-50 text-blue-700 px-2.5 py-0.5 rounded-full">
+                    Об'єктів: ${Object.keys(cylObjectsMap).length} • Балонів: ${totalCyls}
+                </span>`;
+            }
+            cylBadgeContainer.innerHTML = cylBadgesHtml;
+        }
+
+        // =========================================================
+        // ЛОГІКА РОЗДІЛУ 2: ОБСЛУГОВУВАННЯ БАЛОНА
+        // =========================================================
+
+        function getSortedCylObjectIds() {
+            return Object.keys(cylObjectsMap).sort((a, b) => {
+                return (cylObjectsMap[a].createdAt || 0) - (cylObjectsMap[b].createdAt || 0);
+            });
+        }
+
+        function normalizeChecks(rawChecks) {
+            const arr = Array.isArray(rawChecks) ? rawChecks : [];
+            const res = [];
+            for (let i = 0; i < MAX_CYLINDER_FILLS; i++) {
+                res.push(Boolean(arr[i]));
+            }
+            return res;
+        }
+
+        function countCheckedFills(rawChecks) {
+            return normalizeChecks(rawChecks).filter(Boolean).length;
+        }
+
+        function renderCylinderUI() {
+            if (!selectedCylObjectId || !cylObjectsMap[selectedCylObjectId]) return;
+            const currentObj = cylObjectsMap[selectedCylObjectId];
+
+            renderCylObjectTabs();
+
+            document.getElementById('currentCylObjectTitle').textContent = currentObj.name || 'Об’єкт';
+
+            const rawCyls = currentObj.cylinders || {};
+            const cylList = Object.keys(rawCyls)
+                .map(id => ({ id, ...rawCyls[id] }))
+                .sort((a, b) => (a.order || 0) - (b.order || 0));
+
+            const needToCount = cylList.filter(c => countCheckedFills(c.checks) >= MAX_CYLINDER_FILLS).length;
+            const summaryEl = document.getElementById('currentCylObjectSummary');
+            if (needToCount > 0) {
+                summaryEl.innerHTML = `Усього балонів: <strong>${cylList.length}</strong> • <span class="text-red-600 font-extrabold">Потрібне ТО: ${needToCount}</span>`;
+            } else {
+                summaryEl.innerHTML = `Усього балонів: <strong>${cylList.length}</strong> • Усі в робочому стані`;
+            }
+
+            const listContainer = document.getElementById('cylindersList');
+            listContainer.innerHTML = '';
+
+            if (cylList.length === 0) {
+                listContainer.innerHTML = `
+                    <div class="bg-white rounded-3xl p-8 text-center border border-dashed border-slate-300 space-y-2">
+                        <p class="text-sm font-bold text-slate-600">На цьому об'єкті ще немає балонів</p>
+                        <p class="text-xs text-slate-400">Натисніть «+ Додати балон» вгорі, щоб створити Балон 1.</p>
+                    </div>
+                `;
+                lucide.createIcons();
+                return;
+            }
+
+            cylList.forEach(cyl => {
+                const checks = normalizeChecks(cyl.checks);
+                const checkedCount = checks.filter(Boolean).length;
+                const isFull = checkedCount >= MAX_CYLINDER_FILLS;
+                const toCount = typeof cyl.toCount === 'number' ? cyl.toCount : 0;
+
+                const card = document.createElement('div');
+                card.className = isFull
+                    ? "rounded-3xl p-4 sm:p-5 bg-red-50 border-2 border-red-500 shadow-md shadow-red-500/15 space-y-3.5 transition-all"
+                    : "rounded-3xl p-4 sm:p-5 bg-white border-2 border-slate-200 shadow-sm space-y-3.5 transition-all";
+
+                // Генеруємо рядок із 8 галочок
+                let checkboxesHtml = '';
+                for (let i = 0; i < MAX_CYLINDER_FILLS; i++) {
+                    const isChecked = checks[i];
+                    let btnStyle = '';
+                    let iconHtml = '';
+
+                    if (isChecked && isFull) {
+                        btnStyle = "bg-red-600 border-red-700 text-white shadow-xs";
+                        iconHtml = `<i data-lucide="check" class="w-4 h-4 stroke-[3]"></i>`;
+                    } else if (isChecked) {
+                        btnStyle = "bg-emerald-600 border-emerald-700 text-white shadow-xs";
+                        iconHtml = `<i data-lucide="check" class="w-4 h-4 stroke-[3]"></i>`;
+                    } else if (isFull) {
+                        btnStyle = "bg-white border-red-300 text-red-400 hover:border-red-500";
+                        iconHtml = `<span class="text-xs font-extrabold">${i + 1}</span>`;
+                    } else {
+                        btnStyle = "bg-slate-50 border-slate-300 text-slate-400 hover:border-blue-500 hover:text-blue-600";
+                        iconHtml = `<span class="text-xs font-extrabold">${i + 1}</span>`;
+                    }
+
+                    checkboxesHtml += `
+                        <button type="button"
+                            onclick="toggleCylinderCheck('${cyl.id}', ${i})"
+                            title="Заправка №${i + 1}"
+                            class="h-10 sm:h-11 rounded-xl border-2 flex items-center justify-center transition active:scale-90 cursor-pointer ${btnStyle}">
+                            ${iconHtml}
+                        </button>
+                    `;
+                }
+
+                card.innerHTML = `
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <div class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${isFull ? 'bg-red-600 text-white' : 'bg-blue-50 text-blue-600'}">
+                                <i data-lucide="flame" class="w-5 h-5"></i>
+                            </div>
+                            <div class="min-w-0">
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <h3 class="text-base sm:text-lg font-black ${isFull ? 'text-red-950' : 'text-slate-900'} truncate">
+                                        ${escapeHtml(cyl.name)}
+                                    </h3>
+                                    ${isFull
+                                        ? `<span class="inline-flex items-center gap-1 text-[11px] font-black bg-red-600 text-white px-2.5 py-0.5 rounded-full animate-pulse">🚨 ЗАВЕЗТИ НА ТО</span>`
+                                        : `<span class="text-xs font-extrabold px-2 py-0.5 rounded-lg bg-slate-100 text-slate-600">${checkedCount} / ${MAX_CYLINDER_FILLS}</span>`
+                                    }
+                                </div>
+                                <p class="text-[11px] font-semibold ${isFull ? 'text-red-800' : 'text-slate-400'}">
+                                    Пройдено ТО: ${toCount} раз(ів)
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            ${checkedCount > 0 ? `
+                                <button type="button" onclick="askResetCylinderTo('${cyl.id}', '${escapeHtml(cyl.name)}')"
+                                    class="${isFull
+                                        ? 'bg-red-600 hover:bg-red-700 text-white shadow-sm'
+                                        : 'bg-slate-100 hover:bg-emerald-600 hover:text-white text-slate-700'} text-xs font-extrabold px-3 py-2 rounded-xl transition flex items-center gap-1.5 cursor-pointer"
+                                    title="Позначити проходження ТО та скинути галочки">
+                                    <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                                    <span>${isFull ? 'ТО пройдено' : 'Скинути'}</span>
+                                </button>
+                            ` : ''}
+                            <button type="button" onclick="askDeleteCylinder('${cyl.id}', '${escapeHtml(cyl.name)}')"
+                                class="p-2 rounded-xl text-slate-400 hover:text-red-600 hover:bg-red-50 transition cursor-pointer"
+                                title="Видалити балон">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Рядочок із 8 галочками -->
+                    <div class="space-y-1.5">
+                        <div class="flex items-center justify-between text-[11px] font-bold ${isFull ? 'text-red-800' : 'text-slate-500'}">
+                            <span>Відмітки заправок (натисніть, щоб поставити галочку):</span>
+                            <span>${checkedCount} з ${MAX_CYLINDER_FILLS}</span>
+                        </div>
+                        <div class="grid grid-cols-8 gap-1.5 sm:gap-2">
+                            ${checkboxesHtml}
+                        </div>
+                    </div>
+                `;
+
+                listContainer.appendChild(card);
+            });
+
+            lucide.createIcons();
+        }
+
+        // Рендер вкладок об'єктів балонів
+        function renderCylObjectTabs() {
+            const container = document.getElementById('cylObjectTabs');
+            container.innerHTML = '';
+
+            const ids = getSortedCylObjectIds();
+            ids.forEach(id => {
+                const obj = cylObjectsMap[id];
+                const isSelected = id === selectedCylObjectId;
+                const cyls = obj.cylinders ? Object.values(obj.cylinders) : [];
+                const alertCount = cyls.filter(c => countCheckedFills(c.checks) >= MAX_CYLINDER_FILLS).length;
+
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.onclick = () => {
+                    selectedCylObjectId = id;
+                    localStorage.setItem('cyl_selected_object', id);
+                    renderCylinderUI();
+                };
+
+                btn.className = isSelected
+                    ? "shrink-0 flex items-center gap-2 px-4 py-2.5 rounded-2xl font-extrabold text-xs bg-blue-600 text-white shadow-sm transition cursor-pointer"
+                    : "shrink-0 flex items-center gap-2 px-4 py-2.5 rounded-2xl font-bold text-xs bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 transition cursor-pointer";
+
+                const dotHtml = alertCount > 0
+                    ? `<span class="w-2.5 h-2.5 rounded-full bg-red-500 animate-ping"></span>`
+                    : `<span class="w-2 h-2 rounded-full ${isSelected ? 'bg-blue-200' : 'bg-slate-300'}"></span>`;
+
+                btn.innerHTML = `
+                    ${dotHtml}
+                    <span>${escapeHtml(obj.name)}</span>
+                    ${alertCount > 0 ? `<span class="bg-red-600 text-white text-[10px] font-black px-1.5 py-0.2 rounded-full">${alertCount} ТО</span>` : ''}
+                `;
+                container.appendChild(btn);
+            });
+        }
+
+        // Поставити / зняти галочку заправки на балоні
+        async function toggleCylinderCheck(cylId, checkIndex) {
+            if (!selectedCylObjectId || !cylObjectsMap[selectedCylObjectId]) return;
+            const obj = cylObjectsMap[selectedCylObjectId];
+            if (!obj.cylinders || !obj.cylinders[cylId]) return;
+
+            const cyl = obj.cylinders[cylId];
+            const updatedChecks = normalizeChecks(cyl.checks);
+            updatedChecks[checkIndex] = !updatedChecks[checkIndex];
+
+            // Оптимістичне оновлення інтерфейсу миттєво
+            cyl.checks = updatedChecks;
+            renderCylinderUI();
+            renderHomeSummaryBadges();
+
+            const newCount = updatedChecks.filter(Boolean).length;
+            if (newCount === MAX_CYLINDER_FILLS && updatedChecks[checkIndex]) {
+                showToast(`🚨 ${cyl.name} набрав 8 заправок! Потрібно завезти на ТО!`, "error");
+            }
+
+            try {
+                const res = await fetch(`${DB_BASE_URL}/cylinders/${selectedCylObjectId}/cylinders/${cylId}.json`, {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ checks: updatedChecks })
+                });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            } catch (err) {
+                console.error(err);
+                showToast("Помилка збереження галочки в базі.", "error");
+                await syncFromFirebase(false);
+            }
+        }
+
+        // Додати новий об'єкт балонів
+        function openAddCylObjectModal() {
+            document.getElementById('newCylObjectName').value = '';
+            document.getElementById('initialCylinderCount').value = '4';
+            openModal('addCylObjectModal');
+        }
+
+        async function confirmAddCylObject(event) {
+            event.preventDefault();
+            const name = document.getElementById('newCylObjectName').value.trim();
+            const count = Math.max(1, Math.min(20, parseInt(document.getElementById('initialCylinderCount').value, 10) || 4));
+            if (!name) return;
+
+            const btn = document.getElementById('confirmCylObjectBtn');
+            btn.disabled = true;
+
+            try {
+                const newObj = {
+                    name,
+                    createdAt: Date.now(),
+                    cylinders: buildDefaultCylinders(count)
+                };
+
+                const res = await fetch(`${DB_BASE_URL}/cylinders.json`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(newObj)
+                });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const created = await res.json();
+
+                if (created && created.name) {
+                    selectedCylObjectId = created.name;
+                    localStorage.setItem('cyl_selected_object', selectedCylObjectId);
+                }
+
+                closeModal('addCylObjectModal');
+                showToast(`Об'єкт «${name}» додано!`, "success");
+                await syncFromFirebase(false);
+            } catch (err) {
+                console.error(err);
+                showToast("Не вдалося додати об'єкт.", "error");
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        // Додати новий балон до поточного об'єкта
+        function openAddCylinderModal() {
+            if (!selectedCylObjectId || !cylObjectsMap[selectedCylObjectId]) return;
+            const existing = cylObjectsMap[selectedCylObjectId].cylinders || {};
+            const nextNum = Object.keys(existing).length + 1;
+            document.getElementById('newCylinderName').value = `Балон ${nextNum}`;
+            openModal('addCylinderModal');
+        }
+
+        async function confirmAddCylinder(event) {
+            event.preventDefault();
+            if (!selectedCylObjectId || !cylObjectsMap[selectedCylObjectId]) return;
+
+            const name = document.getElementById('newCylinderName').value.trim();
+            if (!name) return;
+
+            const btn = document.getElementById('confirmAddCylinderBtn');
+            btn.disabled = true;
+
+            try {
+                const existing = cylObjectsMap[selectedCylObjectId].cylinders || {};
+                const maxOrder = Object.values(existing).reduce((m, c) => Math.max(m, c.order || 0), 0);
+
+                const newCyl = {
+                    name,
+                    checks: [false, false, false, false, false, false, false, false],
+                    toCount: 0,
+                    order: maxOrder + 1
+                };
+
+                const res = await fetch(`${DB_BASE_URL}/cylinders/${selectedCylObjectId}/cylinders.json`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(newCyl)
+                });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+                closeModal('addCylinderModal');
+                showToast(`${name} додано!`, "success");
+                await syncFromFirebase(false);
+            } catch (err) {
+                console.error(err);
+                showToast("Не вдалося додати балон.", "error");
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        // Скидання 8 галочок після проходження ТО
+        function askResetCylinderTo(cylId, cylName) {
+            pendingResetCylId = cylId;
+            document.getElementById('resetCylinderToDesc').textContent =
+                `Для «${cylName}» усі 8 галочок заправок буде обнулено для нового циклу, а лічильник пройдених ТО збільшиться на 1.`;
+            openModal('resetCylinderToModal');
+        }
+
+        document.getElementById('confirmResetCylinderToBtn').onclick = async function () {
+            if (!pendingResetCylId || !selectedCylObjectId || !cylObjectsMap[selectedCylObjectId]) return;
+            const obj = cylObjectsMap[selectedCylObjectId];
+            const cyl = obj.cylinders ? obj.cylinders[pendingResetCylId] : null;
+            if (!cyl) return;
+
+            const btn = document.getElementById('confirmResetCylinderToBtn');
+            btn.disabled = true;
+
+            try {
+                const currentTo = typeof cyl.toCount === 'number' ? cyl.toCount : 0;
+                const updates = {
+                    checks: [false, false, false, false, false, false, false, false],
+                    toCount: currentTo + 1
+                };
+
+                const res = await fetch(`${DB_BASE_URL}/cylinders/${selectedCylObjectId}/cylinders/${pendingResetCylId}.json`, {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(updates)
+                });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+                showToast(`ТО для «${cyl.name}» зафіксовано! Галочки обнулено.`, "success");
+                await syncFromFirebase(false);
+            } catch (err) {
+                console.error(err);
+                showToast("Помилка при скиданні галочок ТО.", "error");
+            } finally {
+                btn.disabled = false;
+                pendingResetCylId = null;
+                closeModal('resetCylinderToModal');
+            }
+        };
+
+        // Видалення балона
+        function askDeleteCylinder(cylId, cylName) {
+            pendingDeleteCylId = cylId;
+            document.getElementById('deleteCylinderDesc').textContent = `Ви дійсно хочете видалити «${cylName}» з цього об'єкта?`;
+            openModal('deleteCylinderModal');
+        }
+
+        document.getElementById('confirmDeleteCylinderBtn').onclick = async function () {
+            if (!pendingDeleteCylId || !selectedCylObjectId) return;
+
+            const btn = document.getElementById('confirmDeleteCylinderBtn');
+            btn.disabled = true;
+
+            try {
+                const res = await fetch(`${DB_BASE_URL}/cylinders/${selectedCylObjectId}/cylinders/${pendingDeleteCylId}.json`, {
+                    method: 'DELETE'
+                });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+                showToast("Балон видалено.", "success");
+                await syncFromFirebase(false);
+            } catch (err) {
+                console.error(err);
+                showToast("Не вдалося видалити балон.", "error");
+            } finally {
+                btn.disabled = false;
+                pendingDeleteCylId = null;
+                closeModal('deleteCylinderModal');
+            }
+        };
+
+        // =========================================================
+        // ЛОГІКА РОЗДІЛУ 1: ОБСЛУГОВУВАННЯ ГЕНЕРАТОРА
+        // =========================================================
+
+        function getSortedLocationIds() {
+            return Object.keys(generatorsMap).sort((a, b) => {
+                return (generatorsMap[a].createdAt || 0) - (generatorsMap[b].createdAt || 0);
+            });
+        }
+
+        function renderGeneratorUI() {
             if (!selectedLocationId || !generatorsMap[selectedLocationId]) return;
             const loc = generatorsMap[selectedLocationId];
 
@@ -564,7 +1361,6 @@
             const runningPanel = document.getElementById('runningPanel');
 
             if (loc.activeSession && loc.activeSession.startedAt) {
-                // Генератор зараз ПРАЦЮЄ
                 controlCard.className = "bg-white rounded-3xl p-5 sm:p-6 shadow-md border-2 border-emerald-500 space-y-5 transition-colors";
                 liveBadge.className = "inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-extrabold bg-emerald-100 text-emerald-800";
                 liveBadge.innerHTML = `<span class="w-2.5 h-2.5 rounded-full bg-emerald-600 animate-ping"></span><span>ПРАЦЮЄ ЗАРАЗ</span>`;
@@ -577,7 +1373,6 @@
                 document.getElementById('runningMetaText').innerHTML =
                     `Запустив: <strong class="text-white">${escapeHtml(loc.activeSession.startedBy || 'Викладач')}</strong> • ${startDateStr} о ${startTimeStr}`;
             } else {
-                // Генератор ВИМКНЕНИЙ
                 controlCard.className = "bg-white rounded-3xl p-5 sm:p-6 shadow-sm border-2 border-slate-200 space-y-5 transition-colors";
                 liveBadge.className = "inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-extrabold bg-slate-100 text-slate-600";
                 liveBadge.innerHTML = `<span class="w-2.5 h-2.5 rounded-full bg-slate-400"></span><span>ВИМКНЕНИЙ</span>`;
@@ -591,7 +1386,6 @@
             lucide.createIcons();
         }
 
-        // Оновлення секундоміра, прогрес-бару до 20 год та звукової сигналізації
         function updateLiveTimerAndProgress(loc) {
             const now = Date.now();
             let activeElapsedMs = 0;
@@ -625,7 +1419,6 @@
             bar.style.width = `${pct}%`;
 
             if (totalCurrentHours >= OIL_LIMIT_HOURS) {
-                // КРИТИЧНИЙ СТАН: >= 20.0 годин
                 bar.className = "progress-fill h-full rounded-full bg-red-600";
                 statusLabel.className = "text-red-600 font-black animate-pulse";
                 statusLabel.textContent = "🚨 КРИТИЧНО! ПОТРІБНА ЗАМІНА МАСЛА";
@@ -645,7 +1438,6 @@
                     stopWarningAudioLoop();
                 }
             } else if (totalCurrentHours >= 16.0) {
-                // ПОПЕРЕДЖЕННЯ: 16.0 - 19.9 годин
                 stopWarningAudioLoop();
                 muteRow.classList.add('hidden');
 
@@ -661,7 +1453,6 @@
                 alertDesc.textContent = `До позначки 20.0 год залишилось ${left.toFixed(1)} год. Перевірте наявність нового масла на локації.`;
                 alertBox.classList.remove('hidden');
             } else {
-                // НОРМА: < 16.0 годин
                 stopWarningAudioLoop();
                 muteRow.classList.add('hidden');
 
@@ -675,7 +1466,6 @@
             }
         }
 
-        // Рендер вкладок локацій
         function renderLocationTabs() {
             const container = document.getElementById('locationTabs');
             container.innerHTML = '';
@@ -695,12 +1485,12 @@
                 btn.onclick = () => {
                     selectedLocationId = id;
                     localStorage.setItem('gen_selected_location', id);
-                    renderUI();
+                    renderGeneratorUI();
                 };
 
                 btn.className = isSelected
-                    ? "shrink-0 flex items-center gap-2 px-4 py-2.5 rounded-2xl font-extrabold text-xs bg-slate-900 text-white shadow-sm transition"
-                    : "shrink-0 flex items-center gap-2 px-4 py-2.5 rounded-2xl font-bold text-xs bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 transition";
+                    ? "shrink-0 flex items-center gap-2 px-4 py-2.5 rounded-2xl font-extrabold text-xs bg-slate-900 text-white shadow-sm transition cursor-pointer"
+                    : "shrink-0 flex items-center gap-2 px-4 py-2.5 rounded-2xl font-bold text-xs bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 transition cursor-pointer";
 
                 let statusDot = `<span class="w-2 h-2 rounded-full bg-slate-300"></span>`;
                 if (loc.activeSession) {
@@ -718,7 +1508,6 @@
             });
         }
 
-        // КНОПКА "ЗАПУСТИТИ ГЕНЕРАТОР"
         async function startGenerator() {
             if (!selectedLocationId || !generatorsMap[selectedLocationId]) return;
             const loc = generatorsMap[selectedLocationId];
@@ -735,7 +1524,6 @@
                 return;
             }
 
-            // Ініціалізуємо Web Audio API при кліку користувача
             unlockWebAudio();
 
             const btn = document.getElementById('startBtn');
@@ -767,7 +1555,6 @@
             }
         }
 
-        // КНОПКА "ЗУПИНИТИ ГЕНЕРАТОР"
         async function stopGenerator() {
             if (!selectedLocationId || !generatorsMap[selectedLocationId]) return;
             const loc = generatorsMap[selectedLocationId];
@@ -785,7 +1572,6 @@
             btn.disabled = true;
 
             try {
-                // Отримуємо найсвіжіший стан перед записом, щоб уникнути конфліктів
                 const freshRes = await fetch(`${DB_BASE_URL}/generators/${selectedLocationId}.json?t=${Date.now()}`);
                 const freshLoc = freshRes.ok ? await freshRes.json() : loc;
 
@@ -817,7 +1603,6 @@
                     timestamp: now
                 };
 
-                // 1. Додаємо запис у журнал логів локації
                 const logRes = await fetch(`${DB_BASE_URL}/generators/${selectedLocationId}/logs.json`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
@@ -825,7 +1610,6 @@
                 });
                 if (!logRes.ok) throw new Error(`HTTP ${logRes.status}`);
 
-                // 2. Оновлюємо суму годин і скидаємо activeSession в null
                 const patchRes = await fetch(`${DB_BASE_URL}/generators/${selectedLocationId}.json`, {
                     method: 'PATCH',
                     headers: { 'Content-Type': 'application/json' },
@@ -847,7 +1631,6 @@
             }
         }
 
-        // ЗАМІНА МАСЛА (ОБНУЛЕННЯ ДО 0.0 ГОД)
         function openOilChangeModal() {
             const currentName = document.getElementById('teacherNameInput').value.trim();
             if (currentName) {
@@ -887,7 +1670,6 @@
                 });
 
                 const updates = { accumulatedHours: 0 };
-                // Якщо генератор зараз працює під час обнулення — переносимо старт поточної сесії на зараз
                 if (loc.activeSession && loc.activeSession.startedAt) {
                     updates.activeSession = {
                         ...loc.activeSession,
@@ -914,7 +1696,6 @@
             }
         }
 
-        // РУЧНЕ ДОДАВАННЯ ВІДПРАЦЬОВАНОГО ЧАСУ
         function openManualAddModal() {
             const currentName = document.getElementById('teacherNameInput').value.trim();
             if (currentName) {
@@ -981,7 +1762,6 @@
             }
         }
 
-        // ДОДАВАННЯ НОВОЇ ЛОКАЦІЇ
         function openAddLocationModal() {
             document.getElementById('newLocationName').value = '';
             openModal('addLocationModal');
@@ -1028,7 +1808,6 @@
             }
         }
 
-        // РЕНДЕР ІСТОРІЇ ЗАПИСІВ
         function renderHistory(loc) {
             const listEl = document.getElementById('historyList');
             const badgeEl = document.getElementById('historyCountBadge');
@@ -1104,7 +1883,6 @@
             lucide.createIcons();
         }
 
-        // ВИДАЛЕННЯ ЗАПИСУ З ІСТОРІЇ ТА ПЕРЕРАХУНОК СУМИ
         function askDeleteLog(logId) {
             pendingDeleteLogId = logId;
             openModal('deleteLogModal');
@@ -1145,17 +1923,13 @@
             }
         };
 
-        // ЗВУКОВА СИГНАЛІЗАЦІЯ ЧЕРЕЗ WEB AUDIO API (ПРИ ДОСЯГНЕННІ 20 ГОДИН)
+        // ЗВУКОВА СИГНАЛІЗАЦІЯ
         function unlockWebAudio() {
             try {
                 const AudioContextClass = window.AudioContext || window.webkitAudioContext;
                 if (!AudioContextClass) return;
-                if (!audioCtx) {
-                    audioCtx = new AudioContextClass();
-                }
-                if (audioCtx.state === 'suspended') {
-                    audioCtx.resume();
-                }
+                if (!audioCtx) audioCtx = new AudioContextClass();
+                if (audioCtx.state === 'suspended') audioCtx.resume();
             } catch (e) {}
         }
 
@@ -1210,7 +1984,7 @@
             if (muteRow) muteRow.classList.add('hidden');
         }
 
-        // УТИЛІТИ МОДАЛОК ТА ФОРМАТУВАННЯ
+        // ЗАГАЛЬНІ УТИЛІТИ
         function openModal(id) {
             const el = document.getElementById(id);
             el.classList.remove('hidden');
