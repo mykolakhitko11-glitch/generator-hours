@@ -60,12 +60,6 @@
                 <i data-lucide="clock-4" class="w-4 h-4 text-amber-400"></i>
                 <span>+ Додати вручну</span>
             </button>
-
-            <!-- Кнопка меню (видима у розділі балонів) -->
-            <button type="button" id="homeTextBtn" onclick="switchView('home')" class="hidden shrink-0 items-center gap-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold px-3 py-2.5 rounded-xl border border-slate-700 transition">
-                <i data-lucide="layout-grid" class="w-4 h-4 text-slate-300"></i>
-                <span class="hidden sm:inline">Меню</span>
-            </button>
         </div>
     </header>
 
@@ -669,7 +663,6 @@
             const genView = document.getElementById('generatorView');
             const cylView = document.getElementById('cylinderView');
 
-            const homeTextBtn = document.getElementById('homeTextBtn');
             const manualBtn = document.getElementById('manualAddHeaderBtn');
             const headerTitle = document.getElementById('headerTitle');
             const headerIconBox = document.getElementById('headerIconBox');
@@ -687,8 +680,6 @@
             } else if (viewName === 'generator') {
                 mainHeader.classList.remove('hidden');
                 genView.classList.remove('hidden');
-                homeTextBtn.classList.add('hidden');
-                homeTextBtn.classList.remove('flex');
                 manualBtn.classList.remove('hidden');
 
                 headerTitle.textContent = "Обслуговування генератора";
@@ -699,8 +690,6 @@
                 stopWarningAudioLoop();
                 mainHeader.classList.remove('hidden');
                 cylView.classList.remove('hidden');
-                homeTextBtn.classList.remove('hidden');
-                homeTextBtn.classList.add('flex');
                 manualBtn.classList.add('hidden');
 
                 headerTitle.textContent = "Обслуговування балона";
