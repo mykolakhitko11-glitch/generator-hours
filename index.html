@@ -34,12 +34,12 @@
 </head>
 <body class="min-h-screen flex flex-col pb-12">
 
-    <!-- Верхня панель -->
-    <header class="bg-slate-900 text-white sticky top-0 z-30 shadow-md">
+    <!-- Верхня панель (прихована на головному екрані, показується всередині розділів) -->
+    <header id="mainHeader" class="hidden bg-slate-900 text-white sticky top-0 z-30 shadow-md">
         <div class="max-w-2xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
             <div class="flex items-center gap-2.5 min-w-0">
-                <!-- Кнопка повернення на головний екран (видима у підрозділах) -->
-                <button type="button" id="backHomeBtn" onclick="switchView('home')" class="hidden shrink-0 bg-slate-800 hover:bg-slate-700 active:bg-slate-600 text-slate-200 p-2 rounded-xl border border-slate-700 transition" title="На головну">
+                <!-- Кнопка повернення на головний екран -->
+                <button type="button" id="backHomeBtn" onclick="switchView('home')" class="shrink-0 bg-slate-800 hover:bg-slate-700 active:bg-slate-600 text-slate-200 p-2 rounded-xl border border-slate-700 transition" title="На головну">
                     <i data-lucide="arrow-left" class="w-5 h-5"></i>
                 </button>
                 <div id="headerIconBox" class="bg-amber-500 text-slate-950 p-2 rounded-xl shadow-sm shrink-0">
@@ -61,7 +61,7 @@
                 <span>+ Додати вручну</span>
             </button>
 
-            <!-- Кнопка меню (видима у підрозділах) -->
+            <!-- Кнопка меню (видима у розділі балонів) -->
             <button type="button" id="homeTextBtn" onclick="switchView('home')" class="hidden shrink-0 items-center gap-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold px-3 py-2.5 rounded-xl border border-slate-700 transition">
                 <i data-lucide="layout-grid" class="w-4 h-4 text-slate-300"></i>
                 <span class="hidden sm:inline">Меню</span>
@@ -73,7 +73,7 @@
     <div id="toastContainer" class="fixed bottom-4 right-4 left-4 sm:left-auto sm:w-96 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
     <!-- Основний контент -->
-    <main class="max-w-2xl w-full mx-auto px-4 pt-4 flex-1 space-y-5">
+    <main class="max-w-2xl w-full mx-auto px-4 pt-6 flex-1 space-y-5">
 
         <!-- Індикатор початкового завантаження -->
         <div id="loadingBanner" class="bg-white rounded-3xl p-8 shadow-sm border border-slate-200 flex flex-col items-center justify-center text-center space-y-3">
@@ -93,14 +93,9 @@
         </div>
 
         <!-- ========================================================= -->
-        <!-- ЕКРАН 0: СТАРТОВЕ МЕНЮ (2 ВЕЛИКІ КНОПКИ)                  -->
+        <!-- ЕКРАН 0: СТАРТОВЕ МЕНЮ (ЛИШЕ 2 ВЕЛИКІ КНОПКИ)             -->
         <!-- ========================================================= -->
-        <div id="homeView" class="hidden space-y-4 pt-2">
-            <div class="px-1">
-                <h2 class="text-lg sm:text-xl font-black text-slate-900 tracking-tight">Оберіть розділ обліку</h2>
-                <p class="text-xs text-slate-500 font-medium mt-0.5">Дані синхронізуються автоматично для всіх працівників</p>
-            </div>
-
+        <div id="homeView" class="hidden space-y-4">
             <div class="grid grid-cols-1 gap-4">
                 <!-- Кнопка 1: Обслуговування генератора -->
                 <button type="button" onclick="switchView('generator')"
@@ -627,7 +622,7 @@
         let audioCtx = null;
 
         // Стан газових балонів
-        let cylObjectsMap = {}; // { objId: { name, createdAt, cylinders: { cylId: { name, checks: [bool x 8], toCount, order } } } }
+        let cylObjectsMap = {};
         let selectedCylObjectId = localStorage.getItem('cyl_selected_object') || null;
         let pendingResetCylId = null;
         let pendingDeleteCylId = null;
@@ -669,11 +664,11 @@
         function switchView(viewName) {
             currentView = viewName;
 
+            const mainHeader = document.getElementById('mainHeader');
             const homeView = document.getElementById('homeView');
             const genView = document.getElementById('generatorView');
             const cylView = document.getElementById('cylinderView');
 
-            const backBtn = document.getElementById('backHomeBtn');
             const homeTextBtn = document.getElementById('homeTextBtn');
             const manualBtn = document.getElementById('manualAddHeaderBtn');
             const headerTitle = document.getElementById('headerTitle');
@@ -686,19 +681,12 @@
 
             if (viewName === 'home') {
                 stopWarningAudioLoop();
+                mainHeader.classList.add('hidden');
                 homeView.classList.remove('hidden');
-                backBtn.classList.add('hidden');
-                homeTextBtn.classList.add('hidden');
-                homeTextBtn.classList.remove('flex');
-                manualBtn.classList.add('hidden');
-
-                headerTitle.textContent = "Технічний облік";
-                headerIconBox.className = "bg-amber-500 text-slate-950 p-2 rounded-xl shadow-sm shrink-0";
-                headerIcon.setAttribute('data-lucide', 'wrench');
                 renderHomeSummaryBadges();
             } else if (viewName === 'generator') {
+                mainHeader.classList.remove('hidden');
                 genView.classList.remove('hidden');
-                backBtn.classList.remove('hidden');
                 homeTextBtn.classList.add('hidden');
                 homeTextBtn.classList.remove('flex');
                 manualBtn.classList.remove('hidden');
@@ -709,8 +697,8 @@
                 renderGeneratorUI();
             } else if (viewName === 'cylinder') {
                 stopWarningAudioLoop();
+                mainHeader.classList.remove('hidden');
                 cylView.classList.remove('hidden');
-                backBtn.classList.remove('hidden');
                 homeTextBtn.classList.remove('hidden');
                 homeTextBtn.classList.add('flex');
                 manualBtn.classList.add('hidden');
@@ -770,14 +758,12 @@
                 setSyncStatus('online');
                 document.getElementById('firebaseErrorBanner').classList.add('hidden');
 
-                // Перевірка вибраної локації генератора
                 const genIds = getSortedLocationIds();
                 if (!selectedLocationId || !generatorsMap[selectedLocationId]) {
                     selectedLocationId = genIds[0];
                     localStorage.setItem('gen_selected_location', selectedLocationId);
                 }
 
-                // Перевірка вибраного об'єкта балонів
                 const cylObjIds = getSortedCylObjectIds();
                 if (!selectedCylObjectId || !cylObjectsMap[selectedCylObjectId]) {
                     selectedCylObjectId = cylObjIds[0];
@@ -809,7 +795,6 @@
             }
         }
 
-        // Початкові локації для генераторів (якщо база порожня)
         async function seedInitialGeneratorLocations() {
             const initialData = {
                 vyshneve: { name: "Вишневе", accumulatedHours: 0, activeSession: null, createdAt: Date.now() },
@@ -823,7 +808,6 @@
             });
         }
 
-        // Початкові об'єкти та балони (Київ, Манхеттен / Паладіум / Драгоманова / Варшавський)
         function buildDefaultCylinders(count = 4) {
             const obj = {};
             for (let i = 1; i <= count; i++) {
@@ -888,7 +872,6 @@
             const cylBadgeContainer = document.getElementById('homeCylStatusBadge');
             if (!genBadgeContainer || !cylBadgeContainer) return;
 
-            // Підрахунок стану генераторів
             let activeGens = 0;
             let criticalGens = 0;
             Object.values(generatorsMap).forEach(loc => {
@@ -915,7 +898,6 @@
             }
             genBadgeContainer.innerHTML = genBadgesHtml;
 
-            // Підрахунок стану балонів
             let totalCyls = 0;
             let needToCyls = 0;
             Object.values(cylObjectsMap).forEach(obj => {
@@ -1008,7 +990,6 @@
                     ? "rounded-3xl p-4 sm:p-5 bg-red-50 border-2 border-red-500 shadow-md shadow-red-500/15 space-y-3.5 transition-all"
                     : "rounded-3xl p-4 sm:p-5 bg-white border-2 border-slate-200 shadow-sm space-y-3.5 transition-all";
 
-                // Генеруємо рядок із 8 галочок
                 let checkboxesHtml = '';
                 for (let i = 0; i < MAX_CYLINDER_FILLS; i++) {
                     const isChecked = checks[i];
@@ -1098,7 +1079,6 @@
             lucide.createIcons();
         }
 
-        // Рендер вкладок об'єктів балонів
         function renderCylObjectTabs() {
             const container = document.getElementById('cylObjectTabs');
             container.innerHTML = '';
@@ -1135,7 +1115,6 @@
             });
         }
 
-        // Поставити / зняти галочку заправки на балоні
         async function toggleCylinderCheck(cylId, checkIndex) {
             if (!selectedCylObjectId || !cylObjectsMap[selectedCylObjectId]) return;
             const obj = cylObjectsMap[selectedCylObjectId];
@@ -1145,7 +1124,6 @@
             const updatedChecks = normalizeChecks(cyl.checks);
             updatedChecks[checkIndex] = !updatedChecks[checkIndex];
 
-            // Оптимістичне оновлення інтерфейсу миттєво
             cyl.checks = updatedChecks;
             renderCylinderUI();
             renderHomeSummaryBadges();
@@ -1169,7 +1147,6 @@
             }
         }
 
-        // Додати новий об'єкт балонів
         function openAddCylObjectModal() {
             document.getElementById('newCylObjectName').value = '';
             document.getElementById('initialCylinderCount').value = '4';
@@ -1216,7 +1193,6 @@
             }
         }
 
-        // Додати новий балон до поточного об'єкта
         function openAddCylinderModal() {
             if (!selectedCylObjectId || !cylObjectsMap[selectedCylObjectId]) return;
             const existing = cylObjectsMap[selectedCylObjectId].cylinders || {};
@@ -1264,7 +1240,6 @@
             }
         }
 
-        // Скидання 8 галочок після проходження ТО
         function askResetCylinderTo(cylId, cylName) {
             pendingResetCylId = cylId;
             document.getElementById('resetCylinderToDesc').textContent =
@@ -1307,7 +1282,6 @@
             }
         };
 
-        // Видалення балона
         function askDeleteCylinder(cylId, cylName) {
             pendingDeleteCylId = cylId;
             document.getElementById('deleteCylinderDesc').textContent = `Ви дійсно хочете видалити «${cylName}» з цього об'єкта?`;
