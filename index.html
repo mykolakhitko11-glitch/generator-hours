@@ -294,30 +294,45 @@
         <!-- ========================================================= -->
         <div id="cylinderView" class="hidden space-y-5">
 
-            <!-- Перелік об'єктів вгорі -->
-            <section class="space-y-2">
+            <!-- Групи об'єктів ("Київ" / "Решта") та вибір конкретного об'єкта -->
+            <section class="space-y-3">
                 <div class="flex items-center justify-between px-1">
                     <span class="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
                         <i data-lucide="building-2" class="w-3.5 h-3.5"></i> Оберіть об'єкт
                     </span>
-                    <button type="button" onclick="openAddCylObjectModal()" class="text-xs font-bold text-blue-600 hover:text-blue-700 flex items-center gap-1 py-1 px-2.5 rounded-lg hover:bg-blue-50 transition">
+                    <button type="button" onclick="openAddCylObjectModal()" class="text-xs font-bold text-blue-600 hover:text-blue-700 flex items-center gap-1 py-1 px-2.5 rounded-lg hover:bg-blue-50 transition cursor-pointer">
                         <i data-lucide="plus" class="w-3.5 h-3.5"></i> + Додати об'єкт
                     </button>
                 </div>
 
+                <!-- Дві кнопки груп: Київ / Решта -->
+                <div class="grid grid-cols-2 gap-2 p-1 bg-slate-200/80 rounded-2xl">
+                    <button type="button" id="groupBtnKyiv" onclick="switchCylGroup('kyiv')"
+                        class="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-extrabold transition cursor-pointer bg-white text-slate-900 shadow-xs">
+                        <span>Київ</span>
+                        <span id="groupCountKyiv" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-blue-100 text-blue-700">0</span>
+                    </button>
+                    <button type="button" id="groupBtnOther" onclick="switchCylGroup('other')"
+                        class="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer text-slate-600 hover:text-slate-900">
+                        <span>Решта</span>
+                        <span id="groupCountOther" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-300/70 text-slate-700">0</span>
+                    </button>
+                </div>
+
+                <!-- Вкладки об'єктів обраної групи -->
                 <div id="cylObjectTabs" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
                     <!-- Вкладки об'єктів генеруються через JS -->
                 </div>
             </section>
 
             <!-- Заголовок обраного об'єкта та кнопка додавання балона -->
-            <section class="bg-white rounded-3xl p-5 shadow-sm border border-slate-200 flex items-center justify-between gap-3">
+            <section id="cylObjectHeaderCard" class="bg-white rounded-3xl p-5 shadow-sm border border-slate-200 flex items-center justify-between gap-3">
                 <div class="min-w-0">
                     <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Об'єкт</span>
                     <h2 id="currentCylObjectTitle" class="text-xl sm:text-2xl font-black text-slate-900 tracking-tight truncate">—</h2>
                     <p id="currentCylObjectSummary" class="text-xs text-slate-500 font-medium mt-0.5">0 балонів</p>
                 </div>
-                <button type="button" onclick="openAddCylinderModal()"
+                <button type="button" id="addCylinderMainBtn" onclick="openAddCylinderModal()"
                     class="shrink-0 flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 active:scale-[0.98] text-white text-xs font-extrabold px-4 py-3 rounded-2xl shadow-sm transition cursor-pointer">
                     <i data-lucide="plus" class="w-4 h-4 stroke-[2.5]"></i>
                     <span>Додати балон</span>
@@ -496,8 +511,16 @@
 
             <form onsubmit="confirmAddCylObject(event)" class="space-y-4">
                 <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5">Група об'єкта <span class="text-red-500">*</span></label>
+                    <select id="newCylObjectGroup"
+                        class="w-full px-4 py-3 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <option value="kyiv">Київ</option>
+                        <option value="other">Решта</option>
+                    </select>
+                </div>
+                <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1.5">Назва об'єкта <span class="text-red-500">*</span></label>
-                    <input type="text" id="newCylObjectName" required placeholder="Напр.: Київ, Позняки"
+                    <input type="text" id="newCylObjectName" required placeholder="Напр.: Київ, Позняки або Вишневе"
                         class="w-full px-4 py-3 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500">
                 </div>
                 <div>
@@ -617,6 +640,7 @@
 
         // Стан газових балонів
         let cylObjectsMap = {};
+        let selectedCylGroup = localStorage.getItem('cyl_selected_group') || 'kyiv'; // 'kyiv' | 'other'
         let selectedCylObjectId = localStorage.getItem('cyl_selected_object') || null;
         let pendingResetCylId = null;
         let pendingDeleteCylId = null;
@@ -753,11 +777,7 @@
                     localStorage.setItem('gen_selected_location', selectedLocationId);
                 }
 
-                const cylObjIds = getSortedCylObjectIds();
-                if (!selectedCylObjectId || !cylObjectsMap[selectedCylObjectId]) {
-                    selectedCylObjectId = cylObjIds[0];
-                    localStorage.setItem('cyl_selected_object', selectedCylObjectId);
-                }
+                ensureValidCylSelection();
 
                 if (isInitial) {
                     document.getElementById('loadingBanner').classList.add('hidden');
@@ -816,21 +836,25 @@
             const initialObjects = {
                 kyiv_manhattan: {
                     name: "Київ, Манхеттен",
+                    group: "kyiv",
                     createdAt: now,
                     cylinders: buildDefaultCylinders(4)
                 },
                 kyiv_palladium: {
                     name: "Київ, Паладіум",
+                    group: "kyiv",
                     createdAt: now + 10,
                     cylinders: buildDefaultCylinders(4)
                 },
                 kyiv_drahomanova: {
                     name: "Київ, Драгоманова",
+                    group: "kyiv",
                     createdAt: now + 20,
                     cylinders: buildDefaultCylinders(4)
                 },
                 kyiv_varshavskyi: {
                     name: "Київ, Варшавський",
+                    group: "kyiv",
                     createdAt: now + 30,
                     cylinders: buildDefaultCylinders(4)
                 }
@@ -912,13 +936,43 @@
         }
 
         // =========================================================
-        // ЛОГІКА РОЗДІЛУ 2: ОБСЛУГОВУВАННЯ БАЛОНА
+        // ЛОГІКА РОЗДІЛУ 2: ОБСЛУГОВУВАННЯ БАЛОНА (ГРУПИ: КИЇВ / РЕШТА)
         // =========================================================
 
-        function getSortedCylObjectIds() {
-            return Object.keys(cylObjectsMap).sort((a, b) => {
-                return (cylObjectsMap[a].createdAt || 0) - (cylObjectsMap[b].createdAt || 0);
-            });
+        function getCylObjectGroup(obj) {
+            if (obj && (obj.group === 'kyiv' || obj.group === 'other')) {
+                return obj.group;
+            }
+            const nameLower = ((obj && obj.name) || '').toLowerCase();
+            return nameLower.includes('київ') ? 'kyiv' : 'other';
+        }
+
+        function getSortedCylObjectIds(groupFilter = null) {
+            return Object.keys(cylObjectsMap)
+                .filter(id => !groupFilter || getCylObjectGroup(cylObjectsMap[id]) === groupFilter)
+                .sort((a, b) => (cylObjectsMap[a].createdAt || 0) - (cylObjectsMap[b].createdAt || 0));
+        }
+
+        function ensureValidCylSelection() {
+            if (selectedCylGroup !== 'kyiv' && selectedCylGroup !== 'other') {
+                selectedCylGroup = 'kyiv';
+            }
+            const groupIds = getSortedCylObjectIds(selectedCylGroup);
+            if (!selectedCylObjectId || !cylObjectsMap[selectedCylObjectId] || getCylObjectGroup(cylObjectsMap[selectedCylObjectId]) !== selectedCylGroup) {
+                selectedCylObjectId = groupIds.length > 0 ? groupIds[0] : null;
+                if (selectedCylObjectId) {
+                    localStorage.setItem('cyl_selected_object', selectedCylObjectId);
+                } else {
+                    localStorage.removeItem('cyl_selected_object');
+                }
+            }
+        }
+
+        function switchCylGroup(groupName) {
+            selectedCylGroup = groupName;
+            localStorage.setItem('cyl_selected_group', groupName);
+            ensureValidCylSelection();
+            renderCylinderUI();
         }
 
         function normalizeChecks(rawChecks) {
@@ -944,12 +998,33 @@
         }
 
         function renderCylinderUI() {
-            if (!selectedCylObjectId || !cylObjectsMap[selectedCylObjectId]) return;
-            const currentObj = cylObjectsMap[selectedCylObjectId];
-
+            ensureValidCylSelection();
+            renderCylGroupButtons();
             renderCylObjectTabs();
 
-            document.getElementById('currentCylObjectTitle').textContent = currentObj.name || 'Об’єкт';
+            const titleEl = document.getElementById('currentCylObjectTitle');
+            const summaryEl = document.getElementById('currentCylObjectSummary');
+            const addCylBtn = document.getElementById('addCylinderMainBtn');
+            const listContainer = document.getElementById('cylindersList');
+
+            if (!selectedCylObjectId || !cylObjectsMap[selectedCylObjectId]) {
+                const groupLabel = selectedCylGroup === 'kyiv' ? 'Київ' : 'Решта';
+                titleEl.textContent = `Група «${groupLabel}» порожня`;
+                summaryEl.textContent = "Додайте перший об'єкт у цю групу";
+                addCylBtn.classList.add('hidden');
+                listContainer.innerHTML = `
+                    <div class="bg-white rounded-3xl p-8 text-center border border-dashed border-slate-300 space-y-2.5">
+                        <p class="text-sm font-bold text-slate-600">У групі «${groupLabel}» ще немає об'єктів</p>
+                        <p class="text-xs text-slate-400">Натисніть «+ Додати об'єкт» вгорі, щоб створити об'єкт у цій групі.</p>
+                    </div>
+                `;
+                lucide.createIcons();
+                return;
+            }
+
+            addCylBtn.classList.remove('hidden');
+            const currentObj = cylObjectsMap[selectedCylObjectId];
+            titleEl.textContent = currentObj.name || 'Об’єкт';
 
             const rawCyls = currentObj.cylinders || {};
             const cylList = Object.keys(rawCyls)
@@ -957,14 +1032,12 @@
                 .sort((a, b) => (a.order || 0) - (b.order || 0));
 
             const needToCount = cylList.filter(c => countCheckedFills(c.checks) >= MAX_CYLINDER_FILLS).length;
-            const summaryEl = document.getElementById('currentCylObjectSummary');
             if (needToCount > 0) {
                 summaryEl.innerHTML = `Усього балонів: <strong>${cylList.length}</strong> • <span class="text-red-600 font-extrabold">Потрібне ТО: ${needToCount}</span>`;
             } else {
                 summaryEl.innerHTML = `Усього балонів: <strong>${cylList.length}</strong> • Усі в робочому стані`;
             }
 
-            const listContainer = document.getElementById('cylindersList');
             listContainer.innerHTML = '';
 
             if (cylList.length === 0) {
@@ -1087,11 +1160,38 @@
             lucide.createIcons();
         }
 
+        function renderCylGroupButtons() {
+            const kyivIds = getSortedCylObjectIds('kyiv');
+            const otherIds = getSortedCylObjectIds('other');
+
+            const btnKyiv = document.getElementById('groupBtnKyiv');
+            const btnOther = document.getElementById('groupBtnOther');
+            const countKyiv = document.getElementById('groupCountKyiv');
+            const countOther = document.getElementById('groupCountOther');
+
+            countKyiv.textContent = kyivIds.length;
+            countOther.textContent = otherIds.length;
+
+            if (selectedCylGroup === 'kyiv') {
+                btnKyiv.className = "flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-extrabold transition cursor-pointer bg-white text-slate-900 shadow-xs";
+                countKyiv.className = "text-[11px] font-bold px-2 py-0.5 rounded-full bg-blue-100 text-blue-700";
+
+                btnOther.className = "flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer text-slate-600 hover:text-slate-900";
+                countOther.className = "text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-300/70 text-slate-700";
+            } else {
+                btnOther.className = "flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-extrabold transition cursor-pointer bg-white text-slate-900 shadow-xs";
+                countOther.className = "text-[11px] font-bold px-2 py-0.5 rounded-full bg-blue-100 text-blue-700";
+
+                btnKyiv.className = "flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer text-slate-600 hover:text-slate-900";
+                countKyiv.className = "text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-300/70 text-slate-700";
+            }
+        }
+
         function renderCylObjectTabs() {
             const container = document.getElementById('cylObjectTabs');
             container.innerHTML = '';
 
-            const ids = getSortedCylObjectIds();
+            const ids = getSortedCylObjectIds(selectedCylGroup);
             ids.forEach(id => {
                 const obj = cylObjectsMap[id];
                 const isSelected = id === selectedCylObjectId;
@@ -1164,6 +1264,7 @@
         }
 
         function openAddCylObjectModal() {
+            document.getElementById('newCylObjectGroup').value = selectedCylGroup;
             document.getElementById('newCylObjectName').value = '';
             document.getElementById('initialCylinderCount').value = '4';
             openModal('addCylObjectModal');
@@ -1171,6 +1272,7 @@
 
         async function confirmAddCylObject(event) {
             event.preventDefault();
+            const group = document.getElementById('newCylObjectGroup').value === 'other' ? 'other' : 'kyiv';
             const name = document.getElementById('newCylObjectName').value.trim();
             const count = Math.max(1, Math.min(20, parseInt(document.getElementById('initialCylinderCount').value, 10) || 4));
             if (!name) return;
@@ -1181,6 +1283,7 @@
             try {
                 const newObj = {
                     name,
+                    group,
                     createdAt: Date.now(),
                     cylinders: buildDefaultCylinders(count)
                 };
@@ -1192,6 +1295,9 @@
                 });
                 if (!res.ok) throw new Error(`HTTP ${res.status}`);
                 const created = await res.json();
+
+                selectedCylGroup = group;
+                localStorage.setItem('cyl_selected_group', group);
 
                 if (created && created.name) {
                     selectedCylObjectId = created.name;
