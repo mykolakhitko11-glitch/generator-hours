@@ -617,6 +617,29 @@
         </div>
     </div>
 
+    <!-- МОДАЛЬНЕ ВІКНО 9: Підтвердження заправки балона (Так / Ні) -->
+    <div id="confirmFillModal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl space-y-4">
+            <div class="flex items-center gap-3 text-blue-600">
+                <div id="confirmFillIconBox" class="bg-blue-100 p-2.5 rounded-xl">
+                    <i data-lucide="flame" class="w-5 h-5"></i>
+                </div>
+                <h3 id="confirmFillTitle" class="font-extrabold text-base text-slate-900">Чи підтверджуєте ви заправку балона?</h3>
+            </div>
+            <p id="confirmFillDesc" class="text-xs text-slate-600 leading-relaxed">
+                Буде зафіксовано відмітку про заправку з поточною датою.
+            </p>
+            <div class="flex gap-2.5 pt-1">
+                <button type="button" onclick="cancelCylinderCheck()" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm py-3 rounded-xl transition cursor-pointer">
+                    Ні
+                </button>
+                <button type="button" id="confirmFillYesBtn" onclick="confirmCylinderCheck()" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm py-3 rounded-xl shadow-sm transition cursor-pointer">
+                    Так
+                </button>
+            </div>
+        </div>
+    </div>
+
     <!-- Логіка підключення до Firebase Realtime Database через REST API -->
     <script>
         const DB_BASE_URL = "https://oblk-61474-default-rtdb.firebaseio.com";
@@ -644,6 +667,7 @@
         let selectedCylObjectId = localStorage.getItem('cyl_selected_object') || null;
         let pendingResetCylId = null;
         let pendingDeleteCylId = null;
+        let pendingCheckAction = null; // { cylId, checkIndex, nextState }
 
         // Ініціалізація при завантаженні сторінки
         window.onload = async function () {
@@ -1089,7 +1113,7 @@
                     checkboxesHtml += `
                         <div class="flex flex-col items-center gap-1 min-w-0">
                             <button type="button"
-                                onclick="toggleCylinderCheck('${cyl.id}', ${i})"
+                                onclick="askConfirmCylinderCheck('${cyl.id}', ${i})"
                                 title="${dateLabel ? `Заправка №${i + 1} (${dateLabel})` : `Заправка №${i + 1}`}"
                                 class="w-full h-10 sm:h-11 rounded-xl border-2 flex items-center justify-center transition active:scale-90 cursor-pointer ${btnStyle}">
                                 ${iconHtml}
@@ -1223,7 +1247,52 @@
             });
         }
 
-        async function toggleCylinderCheck(cylId, checkIndex) {
+        function askConfirmCylinderCheck(cylId, checkIndex) {
+            if (!selectedCylObjectId || !cylObjectsMap[selectedCylObjectId]) return;
+            const obj = cylObjectsMap[selectedCylObjectId];
+            if (!obj.cylinders || !obj.cylinders[cylId]) return;
+
+            const cyl = obj.cylinders[cylId];
+            const checks = normalizeChecks(cyl.checks);
+            const nextState = !checks[checkIndex];
+
+            pendingCheckAction = { cylId, checkIndex, nextState };
+
+            const titleEl = document.getElementById('confirmFillTitle');
+            const descEl = document.getElementById('confirmFillDesc');
+            const iconBox = document.getElementById('confirmFillIconBox');
+            const yesBtn = document.getElementById('confirmFillYesBtn');
+
+            if (nextState) {
+                titleEl.textContent = "Чи підтверджуєте ви заправку балона?";
+                descEl.textContent = `${cyl.name} (${obj.name}) — відмітка заправки №${checkIndex + 1} з поточною датою.`;
+                iconBox.className = "bg-blue-100 text-blue-600 p-2.5 rounded-xl";
+                yesBtn.className = "flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm py-3 rounded-xl shadow-sm transition cursor-pointer";
+            } else {
+                titleEl.textContent = "Зняти відмітку про заправку?";
+                descEl.textContent = `${cyl.name} (${obj.name}) — відмітку заправки №${checkIndex + 1} буде видалено.`;
+                iconBox.className = "bg-amber-100 text-amber-600 p-2.5 rounded-xl";
+                yesBtn.className = "flex-1 bg-amber-600 hover:bg-amber-700 text-white font-bold text-sm py-3 rounded-xl shadow-sm transition cursor-pointer";
+            }
+
+            openModal('confirmFillModal');
+        }
+
+        function cancelCylinderCheck() {
+            pendingCheckAction = null;
+            closeModal('confirmFillModal');
+        }
+
+        async function confirmCylinderCheck() {
+            if (!pendingCheckAction) return;
+            const { cylId, checkIndex, nextState } = pendingCheckAction;
+            pendingCheckAction = null;
+            closeModal('confirmFillModal');
+
+            await toggleCylinderCheck(cylId, checkIndex, nextState);
+        }
+
+        async function toggleCylinderCheck(cylId, checkIndex, forcedState = null) {
             if (!selectedCylObjectId || !cylObjectsMap[selectedCylObjectId]) return;
             const obj = cylObjectsMap[selectedCylObjectId];
             if (!obj.cylinders || !obj.cylinders[cylId]) return;
@@ -1232,7 +1301,7 @@
             const updatedChecks = normalizeChecks(cyl.checks);
             const updatedDates = normalizeCheckDates(cyl.checkDates);
 
-            const nextState = !updatedChecks[checkIndex];
+            const nextState = forcedState !== null ? forcedState : !updatedChecks[checkIndex];
             updatedChecks[checkIndex] = nextState;
             updatedDates[checkIndex] = nextState ? formatDateWithYear(Date.now()) : '';
 
