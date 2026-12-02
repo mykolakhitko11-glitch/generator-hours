@@ -803,6 +803,7 @@
                 obj[`cyl_${i}`] = {
                     name: `Балон ${i}`,
                     checks: [false, false, false, false, false, false, false, false],
+                    checkDates: ["", "", "", "", "", "", "", ""],
                     toCount: 0,
                     order: i
                 };
@@ -929,6 +930,15 @@
             return res;
         }
 
+        function normalizeCheckDates(rawDates) {
+            const arr = Array.isArray(rawDates) ? rawDates : [];
+            const res = [];
+            for (let i = 0; i < MAX_CYLINDER_FILLS; i++) {
+                res.push(typeof arr[i] === 'string' ? arr[i] : '');
+            }
+            return res;
+        }
+
         function countCheckedFills(rawChecks) {
             return normalizeChecks(rawChecks).filter(Boolean).length;
         }
@@ -970,6 +980,7 @@
 
             cylList.forEach(cyl => {
                 const checks = normalizeChecks(cyl.checks);
+                const checkDates = normalizeCheckDates(cyl.checkDates);
                 const checkedCount = checks.filter(Boolean).length;
                 const isFull = checkedCount >= MAX_CYLINDER_FILLS;
                 const toCount = typeof cyl.toCount === 'number' ? cyl.toCount : 0;
@@ -982,6 +993,7 @@
                 let checkboxesHtml = '';
                 for (let i = 0; i < MAX_CYLINDER_FILLS; i++) {
                     const isChecked = checks[i];
+                    const dateLabel = isChecked && checkDates[i] ? checkDates[i] : '';
                     let btnStyle = '';
                     let iconHtml = '';
 
@@ -999,13 +1011,20 @@
                         iconHtml = `<span class="text-xs font-extrabold">${i + 1}</span>`;
                     }
 
+                    const dateColorClass = isFull ? 'text-red-800' : 'text-slate-600';
+
                     checkboxesHtml += `
-                        <button type="button"
-                            onclick="toggleCylinderCheck('${cyl.id}', ${i})"
-                            title="Заправка №${i + 1}"
-                            class="h-10 sm:h-11 rounded-xl border-2 flex items-center justify-center transition active:scale-90 cursor-pointer ${btnStyle}">
-                            ${iconHtml}
-                        </button>
+                        <div class="flex flex-col items-center gap-1">
+                            <button type="button"
+                                onclick="toggleCylinderCheck('${cyl.id}', ${i})"
+                                title="${dateLabel ? `Заправка №${i + 1} (${dateLabel})` : `Заправка №${i + 1}`}"
+                                class="w-full h-10 sm:h-11 rounded-xl border-2 flex items-center justify-center transition active:scale-90 cursor-pointer ${btnStyle}">
+                                ${iconHtml}
+                            </button>
+                            <span class="text-[10px] sm:text-[11px] font-bold tabular-nums leading-none h-3.5 ${dateLabel ? dateColorClass : 'text-transparent select-none'}">
+                                ${dateLabel ? escapeHtml(dateLabel) : '—'}
+                            </span>
+                        </div>
                     `;
                 }
 
@@ -1050,7 +1069,7 @@
                         </div>
                     </div>
 
-                    <!-- Рядочок із 8 галочками -->
+                    <!-- Рядочок із 8 галочками та датами під ними -->
                     <div class="space-y-1.5">
                         <div class="flex items-center justify-between text-[11px] font-bold ${isFull ? 'text-red-800' : 'text-slate-500'}">
                             <span>Відмітки заправок (натисніть, щоб поставити галочку):</span>
@@ -1111,14 +1130,19 @@
 
             const cyl = obj.cylinders[cylId];
             const updatedChecks = normalizeChecks(cyl.checks);
-            updatedChecks[checkIndex] = !updatedChecks[checkIndex];
+            const updatedDates = normalizeCheckDates(cyl.checkDates);
+
+            const nextState = !updatedChecks[checkIndex];
+            updatedChecks[checkIndex] = nextState;
+            updatedDates[checkIndex] = nextState ? formatDateOnly(Date.now()) : '';
 
             cyl.checks = updatedChecks;
+            cyl.checkDates = updatedDates;
             renderCylinderUI();
             renderHomeSummaryBadges();
 
             const newCount = updatedChecks.filter(Boolean).length;
-            if (newCount === MAX_CYLINDER_FILLS && updatedChecks[checkIndex]) {
+            if (newCount === MAX_CYLINDER_FILLS && nextState) {
                 showToast(`🚨 ${cyl.name} набрав 8 заправок! Потрібно завезти на ТО!`, "error");
             }
 
@@ -1126,7 +1150,10 @@
                 const res = await fetch(`${DB_BASE_URL}/cylinders/${selectedCylObjectId}/cylinders/${cylId}.json`, {
                     method: 'PATCH',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ checks: updatedChecks })
+                    body: JSON.stringify({
+                        checks: updatedChecks,
+                        checkDates: updatedDates
+                    })
                 });
                 if (!res.ok) throw new Error(`HTTP ${res.status}`);
             } catch (err) {
@@ -1207,6 +1234,7 @@
                 const newCyl = {
                     name,
                     checks: [false, false, false, false, false, false, false, false],
+                    checkDates: ["", "", "", "", "", "", "", ""],
                     toCount: 0,
                     order: maxOrder + 1
                 };
@@ -1249,6 +1277,7 @@
                 const currentTo = typeof cyl.toCount === 'number' ? cyl.toCount : 0;
                 const updates = {
                     checks: [false, false, false, false, false, false, false, false],
+                    checkDates: ["", "", "", "", "", "", "", ""],
                     toCount: currentTo + 1
                 };
 
