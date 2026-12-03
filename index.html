@@ -193,10 +193,17 @@
             <!-- КАРТКА УПРАВЛІННЯ ГЕНЕРАТОРОМ (СТАРТ / СТОП) -->
             <section id="controlCard" class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border-2 border-slate-200 space-y-5 transition-colors">
                 
-                <!-- Заголовок локації + Індикатор стану -->
+                <!-- Заголовок локації + Індикатор стану + Кнопка видалення локації -->
                 <div class="flex items-center justify-between gap-2">
-                    <h2 id="currentLocationTitle" class="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">—</h2>
-                    <div id="liveStateBadge" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-extrabold bg-slate-100 text-slate-600">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <h2 id="currentLocationTitle" class="text-xl sm:text-2xl font-black text-slate-900 tracking-tight truncate">—</h2>
+                        <button type="button" id="deleteLocationBtn" onclick="askDeleteLocation()"
+                            class="shrink-0 p-2 rounded-xl text-slate-400 hover:text-red-600 hover:bg-red-50 transition cursor-pointer"
+                            title="Видалити цю локацію">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                    <div id="liveStateBadge" class="shrink-0 inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-extrabold bg-slate-100 text-slate-600">
                         <span class="w-2.5 h-2.5 rounded-full bg-slate-400"></span>
                         <span>ВИМКНЕНИЙ</span>
                     </div>
@@ -340,11 +347,18 @@
                 </div>
             </section>
 
-            <!-- Заголовок обраного об'єкта та кнопка додавання балона -->
+            <!-- Заголовок обраного об'єкта, кнопка видалення об'єкта та кнопка додавання балона -->
             <section id="cylObjectHeaderCard" class="bg-white rounded-3xl p-5 shadow-sm border border-slate-200 flex items-center justify-between gap-3">
                 <div class="min-w-0">
                     <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Об'єкт</span>
-                    <h2 id="currentCylObjectTitle" class="text-xl sm:text-2xl font-black text-slate-900 tracking-tight truncate">—</h2>
+                    <div class="flex items-center gap-1.5 min-w-0">
+                        <h2 id="currentCylObjectTitle" class="text-xl sm:text-2xl font-black text-slate-900 tracking-tight truncate">—</h2>
+                        <button type="button" id="deleteCylObjectBtn" onclick="askDeleteCylObject()"
+                            class="shrink-0 p-2 rounded-xl text-slate-400 hover:text-red-600 hover:bg-red-50 transition cursor-pointer"
+                            title="Видалити цей об'єкт">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        </button>
+                    </div>
                     <p id="currentCylObjectSummary" class="text-xs text-slate-500 font-medium mt-0.5">0 балонів</p>
                 </div>
                 <button type="button" id="addCylinderMainBtn" onclick="openAddCylinderModal()"
@@ -515,6 +529,41 @@
         </div>
     </div>
 
+    <!-- МОДАЛЬНЕ ВІКНО 10: Видалення локації генератора (із захисним кодом 1104) -->
+    <div id="deleteLocationModal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl space-y-4">
+            <div class="flex items-center gap-3 text-red-600">
+                <div class="bg-red-100 p-2.5 rounded-xl">
+                    <i data-lucide="shield-alert" class="w-5 h-5"></i>
+                </div>
+                <h3 class="font-extrabold text-base text-slate-900">Видалити цю локацію?</h3>
+            </div>
+            <p id="deleteLocationDesc" class="text-xs text-slate-600 leading-relaxed">
+                Локацію, її лічильник мотогодин та всю історію запусків буде видалено без можливості відновлення.
+            </p>
+            <div class="space-y-1.5">
+                <label for="deleteLocationPinInput" class="block text-xs font-bold text-slate-700">
+                    Введіть код підтвердження <span class="text-red-500">*</span>
+                </label>
+                <input type="password" id="deleteLocationPinInput" inputmode="numeric" maxlength="10" placeholder="••••"
+                    oninput="document.getElementById('deleteLocationPinError').classList.add('hidden')"
+                    onkeydown="if(event.key==='Enter'){event.preventDefault(); document.getElementById('confirmDeleteLocationBtn').click();}"
+                    class="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-center text-base font-black tracking-widest focus:outline-none focus:ring-2 focus:ring-red-500">
+                <p id="deleteLocationPinError" class="hidden text-xs font-bold text-red-600">
+                    Невірний код підтвердження!
+                </p>
+            </div>
+            <div class="flex gap-2.5 pt-1">
+                <button type="button" onclick="closeModal('deleteLocationModal')" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm py-2.5 rounded-xl transition cursor-pointer">
+                    Скасувати
+                </button>
+                <button type="button" id="confirmDeleteLocationBtn" class="flex-1 bg-red-600 hover:bg-red-700 text-white font-bold text-sm py-2.5 rounded-xl transition cursor-pointer">
+                    Видалити
+                </button>
+            </div>
+        </div>
+    </div>
+
     <!-- ========================================================= -->
     <!-- МОДАЛЬНІ ВІКНА ДЛЯ БАЛОНІВ                                -->
     <!-- ========================================================= -->
@@ -617,23 +666,70 @@
         </div>
     </div>
 
-    <!-- МОДАЛЬНЕ ВІКНО 8: Видалення балона -->
+    <!-- МОДАЛЬНЕ ВІКНО 8: Видалення балона (із захисним кодом 1104) -->
     <div id="deleteCylinderModal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
         <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl space-y-4">
             <div class="flex items-center gap-3 text-red-600">
                 <div class="bg-red-100 p-2.5 rounded-xl">
-                    <i data-lucide="trash-2" class="w-5 h-5"></i>
+                    <i data-lucide="shield-alert" class="w-5 h-5"></i>
                 </div>
                 <h3 class="font-extrabold text-base text-slate-900">Видалити балон?</h3>
             </div>
             <p id="deleteCylinderDesc" class="text-xs text-slate-600 leading-relaxed">
                 Цей балон буде видалено зі списку об'єкта.
             </p>
+            <div class="space-y-1.5">
+                <label for="deleteCylinderPinInput" class="block text-xs font-bold text-slate-700">
+                    Введіть код підтвердження <span class="text-red-500">*</span>
+                </label>
+                <input type="password" id="deleteCylinderPinInput" inputmode="numeric" maxlength="10" placeholder="••••"
+                    oninput="document.getElementById('deleteCylinderPinError').classList.add('hidden')"
+                    onkeydown="if(event.key==='Enter'){event.preventDefault(); document.getElementById('confirmDeleteCylinderBtn').click();}"
+                    class="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-center text-base font-black tracking-widest focus:outline-none focus:ring-2 focus:ring-red-500">
+                <p id="deleteCylinderPinError" class="hidden text-xs font-bold text-red-600">
+                    Невірний код підтвердження!
+                </p>
+            </div>
             <div class="flex gap-2.5 pt-1">
-                <button type="button" onclick="closeModal('deleteCylinderModal')" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm py-2.5 rounded-xl transition">
+                <button type="button" onclick="closeModal('deleteCylinderModal')" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm py-2.5 rounded-xl transition cursor-pointer">
                     Скасувати
                 </button>
-                <button type="button" id="confirmDeleteCylinderBtn" class="flex-1 bg-red-600 hover:bg-red-700 text-white font-bold text-sm py-2.5 rounded-xl transition">
+                <button type="button" id="confirmDeleteCylinderBtn" class="flex-1 bg-red-600 hover:bg-red-700 text-white font-bold text-sm py-2.5 rounded-xl transition cursor-pointer">
+                    Видалити
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- МОДАЛЬНЕ ВІКНО 11: Видалення об'єкта балонів (із захисним кодом 1104) -->
+    <div id="deleteCylObjectModal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl space-y-4">
+            <div class="flex items-center gap-3 text-red-600">
+                <div class="bg-red-100 p-2.5 rounded-xl">
+                    <i data-lucide="shield-alert" class="w-5 h-5"></i>
+                </div>
+                <h3 class="font-extrabold text-base text-slate-900">Видалити цей об'єкт?</h3>
+            </div>
+            <p id="deleteCylObjectDesc" class="text-xs text-slate-600 leading-relaxed">
+                Об'єкт та всі закріплені за ним балони буде видалено без можливості відновлення.
+            </p>
+            <div class="space-y-1.5">
+                <label for="deleteCylObjectPinInput" class="block text-xs font-bold text-slate-700">
+                    Введіть код підтвердження <span class="text-red-500">*</span>
+                </label>
+                <input type="password" id="deleteCylObjectPinInput" inputmode="numeric" maxlength="10" placeholder="••••"
+                    oninput="document.getElementById('deleteCylObjectPinError').classList.add('hidden')"
+                    onkeydown="if(event.key==='Enter'){event.preventDefault(); document.getElementById('confirmDeleteCylObjectBtn').click();}"
+                    class="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-center text-base font-black tracking-widest focus:outline-none focus:ring-2 focus:ring-red-500">
+                <p id="deleteCylObjectPinError" class="hidden text-xs font-bold text-red-600">
+                    Невірний код підтвердження!
+                </p>
+            </div>
+            <div class="flex gap-2.5 pt-1">
+                <button type="button" onclick="closeModal('deleteCylObjectModal')" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm py-2.5 rounded-xl transition cursor-pointer">
+                    Скасувати
+                </button>
+                <button type="button" id="confirmDeleteCylObjectBtn" class="flex-1 bg-red-600 hover:bg-red-700 text-white font-bold text-sm py-2.5 rounded-xl transition cursor-pointer">
                     Видалити
                 </button>
             </div>
@@ -666,6 +762,7 @@
     <!-- Логіка підключення до Firebase Realtime Database через REST API -->
     <script>
         const DB_BASE_URL = "https://oblk-61474-default-rtdb.firebaseio.com";
+        const DELETE_PIN_CODE = "1104";
         const OIL_LIMIT_HOURS = 20.0;
         const MAX_CYLINDER_FILLS = 8;
         const POLL_INTERVAL_MS = 3000;
@@ -1049,6 +1146,7 @@
             const titleEl = document.getElementById('currentCylObjectTitle');
             const summaryEl = document.getElementById('currentCylObjectSummary');
             const addCylBtn = document.getElementById('addCylinderMainBtn');
+            const deleteObjBtn = document.getElementById('deleteCylObjectBtn');
             const listContainer = document.getElementById('cylindersList');
 
             if (!selectedCylObjectId || !cylObjectsMap[selectedCylObjectId]) {
@@ -1056,6 +1154,7 @@
                 titleEl.textContent = `Група «${groupLabel}» порожня`;
                 summaryEl.textContent = "Додайте перший об'єкт у цю групу";
                 addCylBtn.classList.add('hidden');
+                deleteObjBtn.classList.add('hidden');
                 listContainer.innerHTML = `
                     <div class="bg-white rounded-3xl p-8 text-center border border-dashed border-slate-300 space-y-2.5">
                         <p class="text-sm font-bold text-slate-600">У групі «${groupLabel}» ще немає об'єктів</p>
@@ -1067,6 +1166,7 @@
             }
 
             addCylBtn.classList.remove('hidden');
+            deleteObjBtn.classList.remove('hidden');
             const currentObj = cylObjectsMap[selectedCylObjectId];
             titleEl.textContent = currentObj.name || 'Об’єкт';
 
@@ -1266,6 +1366,53 @@
                 container.appendChild(btn);
             });
         }
+
+        function askDeleteCylObject() {
+            if (!selectedCylObjectId || !cylObjectsMap[selectedCylObjectId]) return;
+            const obj = cylObjectsMap[selectedCylObjectId];
+            document.getElementById('deleteCylObjectDesc').textContent =
+                `Ви дійсно хочете видалити об'єкт «${obj.name}» та всі балони, що до нього належать?`;
+            const pinInput = document.getElementById('deleteCylObjectPinInput');
+            pinInput.value = '';
+            document.getElementById('deleteCylObjectPinError').classList.add('hidden');
+            openModal('deleteCylObjectModal');
+            setTimeout(() => pinInput.focus(), 50);
+        }
+
+        document.getElementById('confirmDeleteCylObjectBtn').onclick = async function () {
+            if (!selectedCylObjectId || !cylObjectsMap[selectedCylObjectId]) return;
+
+            const pinVal = document.getElementById('deleteCylObjectPinInput').value.trim();
+            if (pinVal !== DELETE_PIN_CODE) {
+                document.getElementById('deleteCylObjectPinError').classList.remove('hidden');
+                document.getElementById('deleteCylObjectPinInput').focus();
+                return;
+            }
+
+            const btn = document.getElementById('confirmDeleteCylObjectBtn');
+            btn.disabled = true;
+
+            try {
+                const deletedName = cylObjectsMap[selectedCylObjectId].name;
+                const res = await fetch(`${DB_BASE_URL}/cylinders/${selectedCylObjectId}.json`, {
+                    method: 'DELETE'
+                });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+                delete cylObjectsMap[selectedCylObjectId];
+                selectedCylObjectId = null;
+                localStorage.removeItem('cyl_selected_object');
+
+                closeModal('deleteCylObjectModal');
+                showToast(`Об'єкт «${deletedName}» видалено.`, "success");
+                await syncFromFirebase(false);
+            } catch (err) {
+                console.error(err);
+                showToast("Не вдалося видалити об'єкт.", "error");
+            } finally {
+                btn.disabled = false;
+            }
+        };
 
         function askConfirmCylinderCheck(cylId, checkIndex) {
             if (!selectedCylObjectId || !cylObjectsMap[selectedCylObjectId]) return;
@@ -1498,11 +1645,22 @@
         function askDeleteCylinder(cylId, cylName) {
             pendingDeleteCylId = cylId;
             document.getElementById('deleteCylinderDesc').textContent = `Ви дійсно хочете видалити «${cylName}» з цього об'єкта?`;
+            const pinInput = document.getElementById('deleteCylinderPinInput');
+            pinInput.value = '';
+            document.getElementById('deleteCylinderPinError').classList.add('hidden');
             openModal('deleteCylinderModal');
+            setTimeout(() => pinInput.focus(), 50);
         }
 
         document.getElementById('confirmDeleteCylinderBtn').onclick = async function () {
             if (!pendingDeleteCylId || !selectedCylObjectId) return;
+
+            const pinVal = document.getElementById('deleteCylinderPinInput').value.trim();
+            if (pinVal !== DELETE_PIN_CODE) {
+                document.getElementById('deleteCylinderPinError').classList.remove('hidden');
+                document.getElementById('deleteCylinderPinInput').focus();
+                return;
+            }
 
             const btn = document.getElementById('confirmDeleteCylinderBtn');
             btn.disabled = true;
@@ -1602,12 +1760,14 @@
             const liveBadge = document.getElementById('liveStateBadge');
             const stoppedPanel = document.getElementById('stoppedPanel');
             const runningPanel = document.getElementById('runningPanel');
+            const deleteLocBtn = document.getElementById('deleteLocationBtn');
 
             if (!selectedLocationId || !generatorsMap[selectedLocationId]) {
                 const groupLabel = selectedGenGroup === 'kyiv' ? 'Київ' : 'Решта';
                 document.getElementById('currentLocationTitle').textContent = `Група «${groupLabel}» порожня`;
+                deleteLocBtn.classList.add('hidden');
                 controlCard.className = "bg-white rounded-3xl p-5 sm:p-6 shadow-sm border-2 border-slate-200 space-y-5 transition-colors";
-                liveBadge.className = "inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-extrabold bg-slate-100 text-slate-500";
+                liveBadge.className = "shrink-0 inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-extrabold bg-slate-100 text-slate-500";
                 liveBadge.innerHTML = `<span>НЕМАЄ ЛОКАЦІЙ</span>`;
                 runningPanel.classList.add('hidden');
                 stoppedPanel.classList.add('hidden');
@@ -1615,12 +1775,13 @@
                 return;
             }
 
+            deleteLocBtn.classList.remove('hidden');
             const loc = generatorsMap[selectedLocationId];
             document.getElementById('currentLocationTitle').textContent = loc.name || 'Генератор';
 
             if (loc.activeSession && loc.activeSession.startedAt) {
                 controlCard.className = "bg-white rounded-3xl p-5 sm:p-6 shadow-md border-2 border-emerald-500 space-y-5 transition-colors";
-                liveBadge.className = "inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-extrabold bg-emerald-100 text-emerald-800";
+                liveBadge.className = "shrink-0 inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-extrabold bg-emerald-100 text-emerald-800";
                 liveBadge.innerHTML = `<span class="w-2.5 h-2.5 rounded-full bg-emerald-600 animate-ping"></span><span>ПРАЦЮЄ ЗАРАЗ</span>`;
 
                 stoppedPanel.classList.add('hidden');
@@ -1632,7 +1793,7 @@
                     `Запустив: <strong class="text-white">${escapeHtml(loc.activeSession.startedBy || 'Викладач')}</strong> • ${startDateStr} о ${startTimeStr}`;
             } else {
                 controlCard.className = "bg-white rounded-3xl p-5 sm:p-6 shadow-sm border-2 border-slate-200 space-y-5 transition-colors";
-                liveBadge.className = "inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-extrabold bg-slate-100 text-slate-600";
+                liveBadge.className = "shrink-0 inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-extrabold bg-slate-100 text-slate-600";
                 liveBadge.innerHTML = `<span class="w-2.5 h-2.5 rounded-full bg-slate-400"></span><span>ВИМКНЕНИЙ</span>`;
 
                 runningPanel.classList.add('hidden');
@@ -1643,6 +1804,55 @@
             renderHistory(loc);
             lucide.createIcons();
         }
+
+        function askDeleteLocation() {
+            if (!selectedLocationId || !generatorsMap[selectedLocationId]) return;
+            const loc = generatorsMap[selectedLocationId];
+            document.getElementById('deleteLocationDesc').textContent =
+                `Ви дійсно хочете видалити локацію «${loc.name}», її мотогодини та всю історію запусків?`;
+            const pinInput = document.getElementById('deleteLocationPinInput');
+            pinInput.value = '';
+            document.getElementById('deleteLocationPinError').classList.add('hidden');
+            openModal('deleteLocationModal');
+            setTimeout(() => pinInput.focus(), 50);
+        }
+
+        document.getElementById('confirmDeleteLocationBtn').onclick = async function () {
+            if (!selectedLocationId || !generatorsMap[selectedLocationId]) return;
+
+            const pinVal = document.getElementById('deleteLocationPinInput').value.trim();
+            if (pinVal !== DELETE_PIN_CODE) {
+                document.getElementById('deleteLocationPinError').classList.remove('hidden');
+                document.getElementById('deleteLocationPinInput').focus();
+                return;
+            }
+
+            const btn = document.getElementById('confirmDeleteLocationBtn');
+            btn.disabled = true;
+
+            try {
+                const deletedName = generatorsMap[selectedLocationId].name;
+                const res = await fetch(`${DB_BASE_URL}/generators/${selectedLocationId}.json`, {
+                    method: 'DELETE'
+                });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+                stopWarningAudioLoop();
+                delete alarmMutedForLocation[selectedLocationId];
+                delete generatorsMap[selectedLocationId];
+                selectedLocationId = null;
+                localStorage.removeItem('gen_selected_location');
+
+                closeModal('deleteLocationModal');
+                showToast(`Локацію «${deletedName}» видалено.`, "success");
+                await syncFromFirebase(false);
+            } catch (err) {
+                console.error(err);
+                showToast("Не вдалося видалити локацію.", "error");
+            } finally {
+                btn.disabled = false;
+            }
+        };
 
         function updateLiveTimerAndProgress(loc) {
             const now = Date.now();
