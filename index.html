@@ -150,14 +150,25 @@
         <!-- ========================================================= -->
         <div id="generatorView" class="hidden space-y-5">
 
-            <!-- Вибір локації -->
-            <section class="space-y-2">
-                <div class="flex items-center justify-between px-1">
-                    <span class="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
-                        <i data-lucide="map-pin" class="w-3.5 h-3.5"></i> Оберіть локацію
-                    </span>
-                    <button type="button" onclick="openAddLocationModal()" class="text-xs font-bold text-blue-600 hover:text-blue-700 flex items-center gap-1 py-1 px-2.5 rounded-lg hover:bg-blue-50 transition">
+            <!-- Групи локацій ("Київ" / "Решта") та вибір конкретної локації -->
+            <section class="space-y-3">
+                <div class="flex items-center justify-end px-1">
+                    <button type="button" onclick="openAddLocationModal()" class="text-xs font-bold text-blue-600 hover:text-blue-700 flex items-center gap-1 py-1 px-2.5 rounded-lg hover:bg-blue-50 transition cursor-pointer">
                         <i data-lucide="plus" class="w-3.5 h-3.5"></i> + Локація
+                    </button>
+                </div>
+
+                <!-- Дві кнопки груп: Київ / Решта -->
+                <div class="grid grid-cols-2 gap-2 p-1 bg-slate-200/80 rounded-2xl">
+                    <button type="button" id="genGroupBtnKyiv" onclick="switchGenGroup('kyiv')"
+                        class="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-extrabold transition cursor-pointer bg-white text-slate-900 shadow-xs">
+                        <span>Київ</span>
+                        <span id="genGroupCountKyiv" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">0</span>
+                    </button>
+                    <button type="button" id="genGroupBtnOther" onclick="switchGenGroup('other')"
+                        class="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer text-slate-600 hover:text-slate-900">
+                        <span>Решта</span>
+                        <span id="genGroupCountOther" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-300/70 text-slate-700">0</span>
                     </button>
                 </div>
                 
@@ -457,6 +468,14 @@
 
             <form onsubmit="confirmAddLocation(event)" class="space-y-4">
                 <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5">Група локації <span class="text-red-500">*</span></label>
+                    <select id="newLocationGroup"
+                        class="w-full px-4 py-3 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <option value="kyiv">Київ</option>
+                        <option value="other">Решта</option>
+                    </select>
+                </div>
+                <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1.5">Назва локації <span class="text-red-500">*</span></label>
                     <input type="text" id="newLocationName" required placeholder="Напр.: Позняки (Генератор 2)"
                         class="w-full px-4 py-3 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500">
@@ -656,6 +675,7 @@
 
         // Стан генераторів
         let generatorsMap = {};
+        let selectedGenGroup = localStorage.getItem('gen_selected_group') || 'kyiv'; // 'kyiv' | 'other'
         let selectedLocationId = localStorage.getItem('gen_selected_location') || null;
         let tickerInterval = null;
         let pollInterval = null;
@@ -799,12 +819,7 @@
                 setSyncStatus('online');
                 document.getElementById('firebaseErrorBanner').classList.add('hidden');
 
-                const genIds = getSortedLocationIds();
-                if (!selectedLocationId || !generatorsMap[selectedLocationId]) {
-                    selectedLocationId = genIds[0];
-                    localStorage.setItem('gen_selected_location', selectedLocationId);
-                }
-
+                ensureValidGenSelection();
                 ensureValidCylSelection();
 
                 if (isInitial) {
@@ -834,9 +849,10 @@
 
         async function seedInitialGeneratorLocations() {
             const initialData = {
-                vyshneve: { name: "Вишневе", accumulatedHours: 0, activeSession: null, createdAt: Date.now() },
-                l_parus: { name: "Ль Парус", accumulatedHours: 0, activeSession: null, createdAt: Date.now() + 10 },
-                vosmynig: { name: "Восьминіг", accumulatedHours: 0, activeSession: null, createdAt: Date.now() + 20 }
+                vyshneve: { name: "Вишневе", group: "other", accumulatedHours: 0, activeSession: null, createdAt: Date.now() },
+                l_parus: { name: "Ль Парус", group: "other", accumulatedHours: 0, activeSession: null, createdAt: Date.now() + 10 },
+                vosmynig: { name: "Восьминіг", group: "other", accumulatedHours: 0, activeSession: null, createdAt: Date.now() + 20 },
+                drahomanova: { name: "Драгоманова", group: "kyiv", accumulatedHours: 0, activeSession: null, createdAt: Date.now() + 30 }
             };
             await fetch(`${DB_BASE_URL}/generators.json`, {
                 method: 'PUT',
@@ -1510,26 +1526,97 @@
         };
 
         // =========================================================
-        // ЛОГІКА РОЗДІЛУ 1: ОБСЛУГОВУВАННЯ ГЕНЕРАТОРА
+        // ЛОГІКА РОЗДІЛУ 1: ОБСЛУГОВУВАННЯ ГЕНЕРАТОРА (ГРУПИ: КИЇВ / РЕШТА)
         // =========================================================
 
-        function getSortedLocationIds() {
-            return Object.keys(generatorsMap).sort((a, b) => {
-                return (generatorsMap[a].createdAt || 0) - (generatorsMap[b].createdAt || 0);
-            });
+        function getGenLocationGroup(loc) {
+            if (loc && (loc.group === 'kyiv' || loc.group === 'other')) {
+                return loc.group;
+            }
+            const nameLower = ((loc && loc.name) || '').toLowerCase();
+            const kyivKeywords = ['київ', 'драгоманов', 'варшавськ', 'манхеттен', 'паладіум', 'позняк', 'осокорк', 'оболон', 'печерськ'];
+            return kyivKeywords.some(kw => nameLower.includes(kw)) ? 'kyiv' : 'other';
+        }
+
+        function getSortedLocationIds(groupFilter = null) {
+            return Object.keys(generatorsMap)
+                .filter(id => !groupFilter || getGenLocationGroup(generatorsMap[id]) === groupFilter)
+                .sort((a, b) => (generatorsMap[a].createdAt || 0) - (generatorsMap[b].createdAt || 0));
+        }
+
+        function ensureValidGenSelection() {
+            if (selectedGenGroup !== 'kyiv' && selectedGenGroup !== 'other') {
+                selectedGenGroup = 'kyiv';
+            }
+            const groupIds = getSortedLocationIds(selectedGenGroup);
+            if (!selectedLocationId || !generatorsMap[selectedLocationId] || getGenLocationGroup(generatorsMap[selectedLocationId]) !== selectedGenGroup) {
+                selectedLocationId = groupIds.length > 0 ? groupIds[0] : null;
+                if (selectedLocationId) {
+                    localStorage.setItem('gen_selected_location', selectedLocationId);
+                } else {
+                    localStorage.removeItem('gen_selected_location');
+                }
+            }
+        }
+
+        function switchGenGroup(groupName) {
+            selectedGenGroup = groupName;
+            localStorage.setItem('gen_selected_group', groupName);
+            ensureValidGenSelection();
+            renderGeneratorUI();
+        }
+
+        function renderGenGroupButtons() {
+            const kyivIds = getSortedLocationIds('kyiv');
+            const otherIds = getSortedLocationIds('other');
+
+            const btnKyiv = document.getElementById('genGroupBtnKyiv');
+            const btnOther = document.getElementById('genGroupBtnOther');
+            const countKyiv = document.getElementById('genGroupCountKyiv');
+            const countOther = document.getElementById('genGroupCountOther');
+
+            countKyiv.textContent = kyivIds.length;
+            countOther.textContent = otherIds.length;
+
+            if (selectedGenGroup === 'kyiv') {
+                btnKyiv.className = "flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-extrabold transition cursor-pointer bg-white text-slate-900 shadow-xs";
+                countKyiv.className = "text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800";
+
+                btnOther.className = "flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer text-slate-600 hover:text-slate-900";
+                countOther.className = "text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-300/70 text-slate-700";
+            } else {
+                btnOther.className = "flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-extrabold transition cursor-pointer bg-white text-slate-900 shadow-xs";
+                countOther.className = "text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800";
+
+                btnKyiv.className = "flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer text-slate-600 hover:text-slate-900";
+                countKyiv.className = "text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-300/70 text-slate-700";
+            }
         }
 
         function renderGeneratorUI() {
-            if (!selectedLocationId || !generatorsMap[selectedLocationId]) return;
-            const loc = generatorsMap[selectedLocationId];
-
+            ensureValidGenSelection();
+            renderGenGroupButtons();
             renderLocationTabs();
-            document.getElementById('currentLocationTitle').textContent = loc.name || 'Генератор';
 
             const controlCard = document.getElementById('controlCard');
             const liveBadge = document.getElementById('liveStateBadge');
             const stoppedPanel = document.getElementById('stoppedPanel');
             const runningPanel = document.getElementById('runningPanel');
+
+            if (!selectedLocationId || !generatorsMap[selectedLocationId]) {
+                const groupLabel = selectedGenGroup === 'kyiv' ? 'Київ' : 'Решта';
+                document.getElementById('currentLocationTitle').textContent = `Група «${groupLabel}» порожня`;
+                controlCard.className = "bg-white rounded-3xl p-5 sm:p-6 shadow-sm border-2 border-slate-200 space-y-5 transition-colors";
+                liveBadge.className = "inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-extrabold bg-slate-100 text-slate-500";
+                liveBadge.innerHTML = `<span>НЕМАЄ ЛОКАЦІЙ</span>`;
+                runningPanel.classList.add('hidden');
+                stoppedPanel.classList.add('hidden');
+                stopWarningAudioLoop();
+                return;
+            }
+
+            const loc = generatorsMap[selectedLocationId];
+            document.getElementById('currentLocationTitle').textContent = loc.name || 'Генератор';
 
             if (loc.activeSession && loc.activeSession.startedAt) {
                 controlCard.className = "bg-white rounded-3xl p-5 sm:p-6 shadow-md border-2 border-emerald-500 space-y-5 transition-colors";
@@ -1641,7 +1728,7 @@
             const container = document.getElementById('locationTabs');
             container.innerHTML = '';
 
-            const ids = getSortedLocationIds();
+            const ids = getSortedLocationIds(selectedGenGroup);
             ids.forEach(id => {
                 const loc = generatorsMap[id];
                 const isSelected = id === selectedLocationId;
@@ -1934,12 +2021,14 @@
         }
 
         function openAddLocationModal() {
+            document.getElementById('newLocationGroup').value = selectedGenGroup;
             document.getElementById('newLocationName').value = '';
             openModal('addLocationModal');
         }
 
         async function confirmAddLocation(event) {
             event.preventDefault();
+            const group = document.getElementById('newLocationGroup').value === 'other' ? 'other' : 'kyiv';
             const name = document.getElementById('newLocationName').value.trim();
             if (!name) return;
 
@@ -1949,6 +2038,7 @@
             try {
                 const newLoc = {
                     name,
+                    group,
                     accumulatedHours: 0,
                     activeSession: null,
                     createdAt: Date.now()
@@ -1962,6 +2052,9 @@
 
                 if (!res.ok) throw new Error(`HTTP ${res.status}`);
                 const created = await res.json();
+
+                selectedGenGroup = group;
+                localStorage.setItem('gen_selected_group', group);
 
                 if (created && created.name) {
                     selectedLocationId = created.name;
