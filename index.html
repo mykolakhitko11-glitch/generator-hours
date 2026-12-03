@@ -193,14 +193,15 @@
             <!-- КАРТКА УПРАВЛІННЯ ГЕНЕРАТОРОМ (СТАРТ / СТОП) -->
             <section id="controlCard" class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border-2 border-slate-200 space-y-5 transition-colors">
                 
-                <!-- Заголовок локації + Індикатор стану + Кнопка видалення локації -->
-                <div class="flex items-center justify-between gap-2">
-                    <div class="flex items-center gap-2 min-w-0">
-                        <h2 id="currentLocationTitle" class="text-xl sm:text-2xl font-black text-slate-900 tracking-tight truncate">—</h2>
+                <!-- Заголовок локації + Індикатор стану + Помітна кнопка видалення локації -->
+                <div class="flex items-start justify-between gap-2">
+                    <div class="min-w-0 space-y-1.5">
+                        <h2 id="currentLocationTitle" class="text-xl sm:text-2xl font-black text-slate-900 tracking-tight break-words">—</h2>
                         <button type="button" id="deleteLocationBtn" onclick="askDeleteLocation()"
-                            class="shrink-0 p-2 rounded-xl text-slate-400 hover:text-red-600 hover:bg-red-50 transition cursor-pointer"
+                            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-bold text-red-600 bg-red-50 hover:bg-red-100 border border-red-200 transition cursor-pointer"
                             title="Видалити цю локацію">
-                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                            <span>Видалити локацію</span>
                         </button>
                     </div>
                     <div id="liveStateBadge" class="shrink-0 inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-extrabold bg-slate-100 text-slate-600">
@@ -348,24 +349,27 @@
             </section>
 
             <!-- Заголовок обраного об'єкта, кнопка видалення об'єкта та кнопка додавання балона -->
-            <section id="cylObjectHeaderCard" class="bg-white rounded-3xl p-5 shadow-sm border border-slate-200 flex items-center justify-between gap-3">
-                <div class="min-w-0">
-                    <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Об'єкт</span>
-                    <div class="flex items-center gap-1.5 min-w-0">
-                        <h2 id="currentCylObjectTitle" class="text-xl sm:text-2xl font-black text-slate-900 tracking-tight truncate">—</h2>
-                        <button type="button" id="deleteCylObjectBtn" onclick="askDeleteCylObject()"
-                            class="shrink-0 p-2 rounded-xl text-slate-400 hover:text-red-600 hover:bg-red-50 transition cursor-pointer"
-                            title="Видалити цей об'єкт">
-                            <i data-lucide="trash-2" class="w-4 h-4"></i>
-                        </button>
+            <section id="cylObjectHeaderCard" class="bg-white rounded-3xl p-5 shadow-sm border border-slate-200 space-y-3">
+                <div class="flex items-start justify-between gap-3">
+                    <div class="min-w-0">
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Об'єкт</span>
+                        <h2 id="currentCylObjectTitle" class="text-xl sm:text-2xl font-black text-slate-900 tracking-tight break-words">—</h2>
+                        <p id="currentCylObjectSummary" class="text-xs text-slate-500 font-medium mt-0.5">0 балонів</p>
                     </div>
-                    <p id="currentCylObjectSummary" class="text-xs text-slate-500 font-medium mt-0.5">0 балонів</p>
+                    <button type="button" id="addCylinderMainBtn" onclick="openAddCylinderModal()"
+                        class="shrink-0 flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 active:scale-[0.98] text-white text-xs font-extrabold px-4 py-3 rounded-2xl shadow-sm transition cursor-pointer">
+                        <i data-lucide="plus" class="w-4 h-4 stroke-[2.5]"></i>
+                        <span>Додати балон</span>
+                    </button>
                 </div>
-                <button type="button" id="addCylinderMainBtn" onclick="openAddCylinderModal()"
-                    class="shrink-0 flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 active:scale-[0.98] text-white text-xs font-extrabold px-4 py-3 rounded-2xl shadow-sm transition cursor-pointer">
-                    <i data-lucide="plus" class="w-4 h-4 stroke-[2.5]"></i>
-                    <span>Додати балон</span>
-                </button>
+
+                <div class="pt-2 border-t border-slate-100 flex justify-end">
+                    <button type="button" id="deleteCylObjectBtn" onclick="askDeleteCylObject()"
+                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-red-600 bg-red-50 hover:bg-red-100 border border-red-200 transition cursor-pointer">
+                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                        <span>Видалити об'єкт</span>
+                    </button>
+                </div>
             </section>
 
             <!-- Список балонів обраного об'єкта -->
