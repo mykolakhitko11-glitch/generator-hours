@@ -286,12 +286,6 @@
                             <p id="oilAlertDesc" class="text-xs font-medium leading-relaxed"></p>
                         </div>
                     </div>
-                    <div id="muteAlertRow" class="hidden flex justify-end pt-1">
-                        <button type="button" onclick="acknowledgeAlarm()" class="bg-white/20 hover:bg-white/30 text-white text-xs font-bold px-3 py-1.5 rounded-xl flex items-center gap-1.5 transition">
-                            <i data-lucide="volume-x" class="w-4 h-4"></i>
-                            <span>Зрозуміло (вимкнути звук)</span>
-                        </button>
-                    </div>
                 </div>
             </section>
 
@@ -782,9 +776,6 @@
         let pollInterval = null;
         let isFetching = false;
         let pendingDeleteLogId = null;
-        let alarmMutedForLocation = {};
-        let alarmInterval = null;
-        let audioCtx = null;
 
         // Стан газових балонів
         let cylObjectsMap = {};
@@ -846,7 +837,6 @@
             cylView.classList.add('hidden');
 
             if (viewName === 'home') {
-                stopWarningAudioLoop();
                 mainHeader.classList.add('hidden');
                 homeView.classList.remove('hidden');
                 renderHomeSummaryBadges();
@@ -860,7 +850,6 @@
                 headerIcon.setAttribute('data-lucide', 'zap');
                 renderGeneratorUI();
             } else if (viewName === 'cylinder') {
-                stopWarningAudioLoop();
                 mainHeader.classList.remove('hidden');
                 cylView.classList.remove('hidden');
                 manualBtn.classList.add('hidden');
@@ -1775,7 +1764,6 @@
                 liveBadge.innerHTML = `<span>НЕМАЄ ЛОКАЦІЙ</span>`;
                 runningPanel.classList.add('hidden');
                 stoppedPanel.classList.add('hidden');
-                stopWarningAudioLoop();
                 return;
             }
 
@@ -1841,8 +1829,6 @@
                 });
                 if (!res.ok) throw new Error(`HTTP ${res.status}`);
 
-                stopWarningAudioLoop();
-                delete alarmMutedForLocation[selectedLocationId];
                 delete generatorsMap[selectedLocationId];
                 selectedLocationId = null;
                 localStorage.removeItem('gen_selected_location');
@@ -1886,7 +1872,6 @@
             const alertBox = document.getElementById('oilAlertBox');
             const alertTitle = document.getElementById('oilAlertTitle');
             const alertDesc = document.getElementById('oilAlertDesc');
-            const muteRow = document.getElementById('muteAlertRow');
 
             bar.style.width = `${pct}%`;
 
@@ -1901,18 +1886,7 @@
                 alertTitle.textContent = "УВАГА! Досягнуто ліміт 20 годин! Терміново замініть масло!";
                 alertDesc.textContent = "Подальша робота без заміни масла може вивести генератор з ладу. Після заміни натисніть «🛢️ Заміна масла виконана».";
                 alertBox.classList.remove('hidden');
-
-                if (!alarmMutedForLocation[selectedLocationId]) {
-                    muteRow.classList.remove('hidden');
-                    startWarningAudioLoop();
-                } else {
-                    muteRow.classList.add('hidden');
-                    stopWarningAudioLoop();
-                }
             } else if (totalCurrentHours >= 16.0) {
-                stopWarningAudioLoop();
-                muteRow.classList.add('hidden');
-
                 const left = OIL_LIMIT_HOURS - totalCurrentHours;
                 bar.className = "progress-fill h-full rounded-full bg-amber-500";
                 statusLabel.className = "text-amber-700 font-extrabold";
@@ -1925,9 +1899,6 @@
                 alertDesc.textContent = `До позначки 20.0 год залишилось ${left.toFixed(1)} год. Перевірте наявність нового масла на локації.`;
                 alertBox.classList.remove('hidden');
             } else {
-                stopWarningAudioLoop();
-                muteRow.classList.add('hidden');
-
                 const left = OIL_LIMIT_HOURS - totalCurrentHours;
                 bar.className = "progress-fill h-full rounded-full bg-emerald-500";
                 statusLabel.className = "text-emerald-700 font-bold";
@@ -1995,8 +1966,6 @@
                 document.getElementById('teacherNameInput').focus();
                 return;
             }
-
-            unlockWebAudio();
 
             const btn = document.getElementById('startBtn');
             btn.disabled = true;
@@ -2155,8 +2124,6 @@
                     body: JSON.stringify(updates)
                 });
 
-                alarmMutedForLocation[selectedLocationId] = false;
-                stopWarningAudioLoop();
                 closeModal('oilChangeModal');
                 showToast("Заміну масла зафіксовано! Лічильник обнулено до 0.0 год.", "success");
                 await syncFromFirebase(false);
@@ -2400,67 +2367,6 @@
                 closeModal('deleteLogModal');
             }
         };
-
-        // ЗВУКОВА СИГНАЛІЗАЦІЯ
-        function unlockWebAudio() {
-            try {
-                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-                if (!AudioContextClass) return;
-                if (!audioCtx) audioCtx = new AudioContextClass();
-                if (audioCtx.state === 'suspended') audioCtx.resume();
-            } catch (e) {}
-        }
-
-        function playSingleBeepPattern() {
-            try {
-                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-                if (!AudioContextClass) return;
-                if (!audioCtx) audioCtx = new AudioContextClass();
-                if (audioCtx.state === 'suspended') audioCtx.resume();
-
-                const now = audioCtx.currentTime;
-                const freqs = [880, 660, 880];
-                freqs.forEach((freq, idx) => {
-                    const osc = audioCtx.createOscillator();
-                    const gain = audioCtx.createGain();
-                    osc.type = 'triangle';
-                    osc.frequency.setValueAtTime(freq, now + idx * 0.22);
-
-                    gain.gain.setValueAtTime(0.001, now + idx * 0.22);
-                    gain.gain.exponentialRampToValueAtTime(0.25, now + idx * 0.22 + 0.03);
-                    gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.22 + 0.18);
-
-                    osc.connect(gain);
-                    gain.connect(audioCtx.destination);
-                    osc.start(now + idx * 0.22);
-                    osc.stop(now + idx * 0.22 + 0.19);
-                });
-            } catch (e) {}
-        }
-
-        function startWarningAudioLoop() {
-            if (alarmInterval) return;
-            playSingleBeepPattern();
-            alarmInterval = setInterval(() => {
-                playSingleBeepPattern();
-            }, 6000);
-        }
-
-        function stopWarningAudioLoop() {
-            if (alarmInterval) {
-                clearInterval(alarmInterval);
-                alarmInterval = null;
-            }
-        }
-
-        function acknowledgeAlarm() {
-            if (selectedLocationId) {
-                alarmMutedForLocation[selectedLocationId] = true;
-            }
-            stopWarningAudioLoop();
-            const muteRow = document.getElementById('muteAlertRow');
-            if (muteRow) muteRow.classList.add('hidden');
-        }
 
         // ЗАГАЛЬНІ УТИЛІТИ
         function openModal(id) {
