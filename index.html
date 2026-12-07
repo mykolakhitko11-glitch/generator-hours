@@ -3,7 +3,18 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="ТехОблік">
+    <meta name="application-name" content="ТехОблік">
+    <meta name="theme-color" content="#0f172a">
     <title>Технічний облік: Генератори та Балони</title>
+
+    <!-- Іконка для вкладки браузера (SVG) -->
+    <link id="faviconLink" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%230f172a'/%3E%3Cstop offset='100%25' stop-color='%231e293b'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='512' height='512' rx='112' fill='url(%23bg)'/%3E%3Ccircle cx='188' cy='256' r='112' fill='%23f59e0b' fill-opacity='0.16'/%3E%3Ccircle cx='336' cy='264' r='104' fill='%233b82f6' fill-opacity='0.18'/%3E%3Cpath d='M224 118L128 274h82l-18 120 104-156h-82l10-120z' fill='%23f59e0b' stroke='%23fbbf24' stroke-width='8' stroke-linejoin='round'/%3E%3Cpath d='M346 168c22 36 58 68 58 118 0 46-36 82-80 82s-80-36-80-82c0-28 14-56 34-78-2 22 10 38 24 44-4-32 14-62 44-84z' fill='%233b82f6' stroke='%2393c5fd' stroke-width='8' stroke-linejoin='round'/%3E%3C/svg%3E">
+    <!-- Іконка для робочого столу iPhone / Android (оновлюється в PNG на 512x512 при завантаженні) -->
+    <link id="appleTouchIconLink" rel="apple-touch-icon" sizes="180x180" href="">
+
     <!-- Підключення Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Підключення шрифту Jura -->
@@ -35,6 +46,101 @@
             scrollbar-width: none;
         }
     </style>
+
+    <!-- Генерація чіткої PNG-іконки (512x512) для робочого столу iOS та Android -->
+    <script>
+        (function generateHomeScreenAppIcon() {
+            try {
+                const size = 512;
+                const canvas = document.createElement('canvas');
+                canvas.width = size;
+                canvas.height = size;
+                const ctx = canvas.getContext('2d');
+                if (!ctx) return;
+
+                // Темний фон із градієнтом
+                const grad = ctx.createLinearGradient(0, 0, size, size);
+                grad.addColorStop(0, '#0f172a');
+                grad.addColorStop(1, '#1e293b');
+                ctx.fillStyle = grad;
+                ctx.fillRect(0, 0, size, size);
+
+                // М'яке світіння під значками
+                const glowLeft = ctx.createRadialGradient(185, 256, 10, 185, 256, 145);
+                glowLeft.addColorStop(0, 'rgba(245, 158, 11, 0.28)');
+                glowLeft.addColorStop(1, 'rgba(245, 158, 11, 0)');
+                ctx.fillStyle = glowLeft;
+                ctx.fillRect(0, 0, size, size);
+
+                const glowRight = ctx.createRadialGradient(335, 268, 10, 335, 268, 140);
+                glowRight.addColorStop(0, 'rgba(59, 130, 246, 0.30)');
+                glowRight.addColorStop(1, 'rgba(59, 130, 246, 0)');
+                ctx.fillStyle = glowRight;
+                ctx.fillRect(0, 0, size, size);
+
+                // Жовта блискавка (генератор)
+                ctx.save();
+                ctx.beginPath();
+                ctx.moveTo(226, 110);
+                ctx.lineTo(120, 276);
+                ctx.lineTo(205, 276);
+                ctx.lineTo(186, 402);
+                ctx.lineTo(298, 236);
+                ctx.lineTo(212, 236);
+                ctx.closePath();
+                ctx.fillStyle = '#f59e0b';
+                ctx.fill();
+                ctx.lineWidth = 8;
+                ctx.strokeStyle = '#fde68a';
+                ctx.lineJoin = 'round';
+                ctx.stroke();
+                ctx.restore();
+
+                // Блакитне полум'я (газовий балон)
+                ctx.save();
+                ctx.beginPath();
+                ctx.moveTo(350, 162);
+                ctx.bezierCurveTo(378, 204, 412, 238, 412, 290);
+                ctx.bezierCurveTo(412, 342, 374, 382, 326, 382);
+                ctx.bezierCurveTo(278, 382, 242, 342, 242, 290);
+                ctx.bezierCurveTo(242, 258, 258, 228, 280, 206);
+                ctx.bezierCurveTo(278, 230, 290, 248, 306, 254);
+                ctx.bezierCurveTo(302, 218, 320, 186, 350, 162);
+                ctx.closePath();
+                ctx.fillStyle = '#3b82f6';
+                ctx.fill();
+                ctx.lineWidth = 8;
+                ctx.strokeStyle = '#bfdbfe';
+                ctx.lineJoin = 'round';
+                ctx.stroke();
+                ctx.restore();
+
+                const pngDataUrl = canvas.toDataURL('image/png');
+                const appleLink = document.getElementById('appleTouchIconLink');
+                if (appleLink) appleLink.href = pngDataUrl;
+
+                // Динамічний Web App Manifest для Android
+                const manifest = {
+                    name: "Технічний облік: Генератори та Балони",
+                    short_name: "ТехОблік",
+                    start_url: ".",
+                    display: "standalone",
+                    background_color: "#0f172a",
+                    theme_color: "#0f172a",
+                    icons: [
+                        { src: pngDataUrl, sizes: "512x512", type: "image/png", purpose: "any maskable" }
+                    ]
+                };
+                const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+                const manifestLink = document.createElement('link');
+                manifestLink.rel = 'manifest';
+                manifestLink.href = URL.createObjectURL(manifestBlob);
+                document.head.appendChild(manifestLink);
+            } catch (e) {
+                console.warn("Не вдалося згенерувати PNG-іконку:", e);
+            }
+        })();
+    </script>
 </head>
 <body class="min-h-screen flex flex-col pb-12">
 
