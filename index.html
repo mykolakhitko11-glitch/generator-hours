@@ -172,8 +172,8 @@
                     </button>
                 </div>
                 
-                <div id="locationTabs" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
-                    <!-- Вкладки локацій генеруються через JS -->
+                <div id="locationTabs" class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
+                    <!-- Вкладки локацій генеруються через JS без прокрутки -->
                 </div>
             </section>
 
@@ -336,8 +336,8 @@
                     </button>
                 </div>
 
-                <!-- Вкладки об'єктів обраної групи -->
-                <div id="cylObjectTabs" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+                <!-- Вкладки об'єктів обраної групи (без горизонтальної прокрутки) -->
+                <div id="cylObjectTabs" class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
                     <!-- Вкладки об'єктів генеруються через JS -->
                 </div>
             </section>
@@ -1344,17 +1344,19 @@
                 };
 
                 btn.className = isSelected
-                    ? "shrink-0 flex items-center gap-2 px-4 py-2.5 rounded-2xl font-extrabold text-xs bg-blue-600 text-white shadow-sm transition cursor-pointer"
-                    : "shrink-0 flex items-center gap-2 px-4 py-2.5 rounded-2xl font-bold text-xs bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 transition cursor-pointer";
+                    ? "w-full sm:w-auto flex items-center justify-between sm:justify-start gap-1.5 px-3 py-2.5 rounded-2xl font-extrabold text-xs bg-blue-600 text-white shadow-sm transition cursor-pointer min-w-0"
+                    : "w-full sm:w-auto flex items-center justify-between sm:justify-start gap-1.5 px-3 py-2.5 rounded-2xl font-bold text-xs bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 transition cursor-pointer min-w-0";
 
                 const dotHtml = alertCount > 0
-                    ? `<span class="w-2.5 h-2.5 rounded-full bg-red-500 animate-ping"></span>`
-                    : `<span class="w-2 h-2 rounded-full ${isSelected ? 'bg-blue-200' : 'bg-slate-300'}"></span>`;
+                    ? `<span class="w-2 h-2 rounded-full bg-red-500 animate-ping shrink-0"></span>`
+                    : `<span class="w-2 h-2 rounded-full shrink-0 ${isSelected ? 'bg-blue-200' : 'bg-slate-300'}"></span>`;
 
                 btn.innerHTML = `
-                    ${dotHtml}
-                    <span>${escapeHtml(obj.name)}</span>
-                    ${alertCount > 0 ? `<span class="bg-red-600 text-white text-[10px] font-black px-1.5 py-0.2 rounded-full">${alertCount} ТО</span>` : ''}
+                    <span class="flex items-center gap-1.5 min-w-0">
+                        ${dotHtml}
+                        <span class="truncate">${escapeHtml(obj.name)}</span>
+                    </span>
+                    ${alertCount > 0 ? `<span class="bg-red-600 text-white text-[10px] font-black px-1.5 py-0.2 rounded-full shrink-0">${alertCount} ТО</span>` : ''}
                 `;
                 container.appendChild(btn);
             });
@@ -1932,20 +1934,22 @@
                 };
 
                 btn.className = isSelected
-                    ? "shrink-0 flex items-center gap-2 px-4 py-2.5 rounded-2xl font-extrabold text-xs bg-slate-900 text-white shadow-sm transition cursor-pointer"
-                    : "shrink-0 flex items-center gap-2 px-4 py-2.5 rounded-2xl font-bold text-xs bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 transition cursor-pointer";
+                    ? "w-full sm:w-auto flex items-center justify-between sm:justify-start gap-1.5 px-3 py-2.5 rounded-2xl font-extrabold text-xs bg-slate-900 text-white shadow-sm transition cursor-pointer min-w-0"
+                    : "w-full sm:w-auto flex items-center justify-between sm:justify-start gap-1.5 px-3 py-2.5 rounded-2xl font-bold text-xs bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 transition cursor-pointer min-w-0";
 
-                let statusDot = `<span class="w-2 h-2 rounded-full bg-slate-300"></span>`;
+                let statusDot = `<span class="w-2 h-2 rounded-full bg-slate-300 shrink-0"></span>`;
                 if (loc.activeSession) {
-                    statusDot = `<span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping"></span>`;
+                    statusDot = `<span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping shrink-0"></span>`;
                 } else if (isCritical) {
-                    statusDot = `<span class="w-2.5 h-2.5 rounded-full bg-red-500"></span>`;
+                    statusDot = `<span class="w-2 h-2 rounded-full bg-red-500 shrink-0"></span>`;
                 }
 
                 btn.innerHTML = `
-                    ${statusDot}
-                    <span>${escapeHtml(loc.name)}</span>
-                    <span class="opacity-75 text-[11px]">(${totalH.toFixed(1)}г)</span>
+                    <span class="flex items-center gap-1.5 min-w-0">
+                        ${statusDot}
+                        <span class="truncate">${escapeHtml(loc.name)}</span>
+                    </span>
+                    <span class="opacity-75 text-[11px] shrink-0">(${totalH.toFixed(1)}г)</span>
                 `;
                 container.appendChild(btn);
             });
