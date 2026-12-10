@@ -341,7 +341,7 @@
 
                 <!-- БЛОК 1: КОЛИ ГЕНЕРАТОР ВИМКНЕНИЙ -->
                 <div id="stoppedPanel" class="space-y-3">
-                    <button type="button" onclick="startGenerator()" id="startBtn"
+                    <button type="button" onclick="askConfirmStartGenerator()" id="startBtn"
                         class="w-full bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-black text-base sm:text-lg py-4 px-6 rounded-2xl shadow-lg shadow-emerald-600/20 flex items-center justify-center gap-3 transition cursor-pointer">
                         <i data-lucide="play" class="w-6 h-6 fill-current"></i>
                         <span>ЗАПУСТИТИ ГЕНЕРАТОР</span>
@@ -522,6 +522,29 @@
     <!-- ========================================================= -->
     <!-- МОДАЛЬНІ ВІКНА ДЛЯ ГЕНЕРАТОРА                             -->
     <!-- ========================================================= -->
+
+    <!-- МОДАЛЬНЕ ВІКНО: Підтвердження запуску генератора (Так / Ні) -->
+    <div id="confirmStartGenModal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl space-y-4">
+            <div class="flex items-center gap-3 text-emerald-700">
+                <div class="bg-emerald-100 p-2.5 rounded-xl">
+                    <i data-lucide="zap" class="w-5 h-5"></i>
+                </div>
+                <h3 class="font-extrabold text-base text-slate-900">Чи дійсно ви хочете запустити генератор?</h3>
+            </div>
+            <p id="confirmStartGenDesc" class="text-xs text-slate-600 leading-relaxed">
+                Розпочнеться відлік мотогодин для обраної локації.
+            </p>
+            <div class="flex gap-2.5 pt-1">
+                <button type="button" onclick="closeModal('confirmStartGenModal')" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm py-3 rounded-xl transition cursor-pointer">
+                    Ні
+                </button>
+                <button type="button" id="confirmStartGenYesBtn" onclick="confirmAndStartGenerator()" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm py-3 rounded-xl shadow-sm transition cursor-pointer">
+                    Так, запустити
+                </button>
+            </div>
+        </div>
+    </div>
 
     <!-- МОДАЛЬНЕ ВІКНО 1: Заміна масла виконана -->
     <div id="oilChangeModal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
@@ -785,6 +808,226 @@
         </div>
     </div>
 
+    <!-- МОДАЛЬНЕ ВІКНО: Редагувати назву балона (із захисним кодом 1104) -->
+    <div id="editCylinderNameModal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <h3 class="font-extrabold text-base text-slate-900 flex items-center gap-2">
+                    <i data-lucide="pencil" class="w-5 h-5 text-blue-600"></i>
+                    Перейменувати балон
+                </h3>
+                <button type="button" onclick="closeModal('editCylinderNameModal')" class="p-1.5 rounded-xl text-slate-400 hover:bg-slate-100">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <form onsubmit="confirmEditCylinderName(event)" class="space-y-3.5">
+                <div>
+                    <label for="editCylinderNameInput" class="block text-xs font-bold text-slate-700 mb-1">
+                        Нова назва балона <span class="text-red-500">*</span>
+                    </label>
+                    <input type="text" id="editCylinderNameInput" required placeholder="Напр.: Композит 24.5л (у чохлі)"
+                        class="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div>
+                    <label for="editCylinderPinInput" class="block text-xs font-bold text-slate-700 mb-1">
+                        Код підтвердження <span class="text-red-500">*</span>
+                    </label>
+                    <input type="password" id="editCylinderPinInput" inputmode="numeric" maxlength="10" placeholder="••••"
+                        oninput="document.getElementById('editCylinderPinError').classList.add('hidden')"
+                        class="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-center text-base font-black tracking-widest focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <p id="editCylinderPinError" class="hidden text-xs font-bold text-red-600 mt-1">
+                        Невірний код підтвердження!
+                    </p>
+                </div>
+                <div class="flex gap-2.5 pt-1">
+                    <button type="button" onclick="closeModal('editCylinderNameModal')" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm py-2.5 rounded-xl transition cursor-pointer">
+                        Скасувати
+                    </button>
+                    <button type="submit" id="confirmEditCylinderNameBtn" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm py-2.5 rounded-xl transition cursor-pointer">
+                        Зберегти
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- МОДАЛЬНЕ ВІКНО: Калькулятор заправки балона + Налаштування параметрів (1104) -->
+    <div id="refillCalcModal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-xs z-50 hidden items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl space-y-4 my-auto">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3 gap-2">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <div class="bg-blue-100 text-blue-600 p-2 rounded-xl shrink-0">
+                        <i data-lucide="calculator" class="w-5 h-5"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <h3 id="calcCylTitle" class="font-extrabold text-base text-slate-900 truncate">Розрахунок заправки</h3>
+                        <p id="calcObjSubtitle" class="text-[11px] font-semibold text-slate-400 truncate">—</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <button type="button" id="toggleCalcSettingsBtn" onclick="toggleCalcAdminPanel()"
+                        class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer"
+                        title="Налаштувати параметри балона (потрібен PIN-код)">
+                        <i data-lucide="settings" class="w-3.5 h-3.5"></i>
+                        <span>Параметри</span>
+                    </button>
+                    <button type="button" onclick="closeModal('refillCalcModal')" class="p-1.5 rounded-xl text-slate-400 hover:bg-slate-100 cursor-pointer">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Паспортні параметри балона -->
+            <div id="calcSpecsSummary" class="bg-slate-50 border border-slate-200 rounded-2xl p-3 grid grid-cols-3 gap-2 text-center">
+                <div>
+                    <div class="text-[10px] font-bold uppercase text-slate-400">Об'єм</div>
+                    <div id="specVolText" class="text-xs sm:text-sm font-black text-slate-800">24.5 л</div>
+                </div>
+                <div class="border-x border-slate-200">
+                    <div class="text-[10px] font-bold uppercase text-slate-400">Пустий (тара)</div>
+                    <div id="specTareText" class="text-xs sm:text-sm font-black text-slate-800">7.0 кг</div>
+                </div>
+                <div>
+                    <div class="text-[10px] font-bold uppercase text-slate-400">Макс. (<span id="specMaxPctText">80</span>%)</div>
+                    <div id="specMaxLitersText" class="text-xs sm:text-sm font-black text-blue-700">19.6 л</div>
+                </div>
+            </div>
+
+            <!-- АДМІН-БЛОК НАЛАШТУВАННЯ ПАРАМЕТРІВ БАЛОНА (ПІД PIN 1104) -->
+            <div id="calcAdminSection" class="hidden bg-amber-50/90 border-2 border-amber-300 rounded-2xl p-4 space-y-3">
+                <!-- Крок 1: Ввід PIN-коду -->
+                <div id="calcPinPromptBox" class="space-y-2.5">
+                    <div class="flex items-center gap-2 text-amber-900 font-extrabold text-xs">
+                        <i data-lucide="lock" class="w-4 h-4 text-amber-700"></i>
+                        <span>Введіть код для редагування параметрів балона</span>
+                    </div>
+                    <div class="flex gap-2">
+                        <input type="password" id="calcAdminPinInput" inputmode="numeric" maxlength="10" placeholder="••••"
+                            oninput="document.getElementById('calcAdminPinError').classList.add('hidden')"
+                            onkeydown="if(event.key==='Enter'){event.preventDefault(); unlockCalcAdminSettings();}"
+                            class="flex-1 px-3 py-2 bg-white border border-amber-300 rounded-xl text-center text-sm font-black tracking-widest focus:outline-none focus:ring-2 focus:ring-amber-500">
+                        <button type="button" onclick="unlockCalcAdminSettings()"
+                            class="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white font-extrabold text-xs rounded-xl transition cursor-pointer">
+                            Відкрити
+                        </button>
+                    </div>
+                    <p id="calcAdminPinError" class="hidden text-xs font-bold text-red-600">
+                        Невірний код підтвердження!
+                    </p>
+                </div>
+
+                <!-- Крок 2: Поля параметрів конкретного балона -->
+                <form id="calcParamsForm" onsubmit="saveCylinderParams(event)" class="hidden space-y-3">
+                    <div class="text-xs font-extrabold text-amber-950 flex items-center justify-between">
+                        <span>Індивідуальні параметри балона</span>
+                        <span class="text-[10px] font-bold bg-amber-200/80 text-amber-900 px-2 py-0.5 rounded-full">Розблоковано</span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-700 mb-1">Повний об'єм (л)</label>
+                            <input type="number" step="0.1" min="1" max="200" id="paramVolumeLiters" required
+                                class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm font-bold focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-700 mb-1">Вага тари пустого (кг)</label>
+                            <input type="number" step="0.05" min="0.1" max="150" id="paramTareWeightKg" required
+                                class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm font-bold focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-700 mb-1">Макс. заповнення (%)</label>
+                            <input type="number" step="1" min="50" max="100" id="paramMaxFillPercent" required
+                                class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm font-bold focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-700 mb-1">Густина газу (кг/л)</label>
+                            <input type="number" step="0.01" min="0.40" max="0.70" id="paramGasDensity" required
+                                class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm font-bold focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+                    </div>
+                    <div class="flex gap-2 pt-1">
+                        <button type="button" onclick="hideCalcAdminPanel()"
+                            class="flex-1 bg-white hover:bg-slate-100 text-slate-700 font-bold text-xs py-2.5 rounded-xl border border-slate-200 transition cursor-pointer">
+                            Закрити
+                        </button>
+                        <button type="submit" id="saveCalcParamsBtn"
+                            class="flex-1 bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-xs py-2.5 rounded-xl transition cursor-pointer">
+                            Зберегти параметри
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- ОСНОВНИЙ БЛОК РОЗРАХУНКУ ДЛЯ КОРИСТУВАЧА -->
+            <div class="space-y-3">
+                <div>
+                    <label for="currentScaleWeightInput" class="block text-xs font-extrabold text-slate-700 mb-1.5">
+                        Введіть поточну вагу балона на вагах (кг):
+                    </label>
+                    <div class="relative">
+                        <i data-lucide="scale" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5"></i>
+                        <input type="number" step="0.05" min="0" max="300" id="currentScaleWeightInput"
+                            oninput="recalculateRefillResult()"
+                            placeholder="Наприклад: 9.8"
+                            class="w-full pl-10 pr-12 py-3 bg-slate-50 border-2 border-slate-300 rounded-2xl text-lg font-black text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600 focus:bg-white transition tabular-nums">
+                        <span class="absolute right-4 top-3.5 text-sm font-extrabold text-slate-400">кг</span>
+                    </div>
+                </div>
+
+                <!-- Блок виводу результату -->
+                <div id="calcResultBox" class="rounded-2xl p-4 bg-blue-50 border-2 border-blue-200 text-center space-y-1.5">
+                    <div id="calcResultCaption" class="text-xs font-bold text-blue-800">
+                        Введіть вагу балона з ваг, щоб побачити точну кількість літрів для заправки
+                    </div>
+                    <div id="calcResultMainValue" class="hidden text-3xl sm:text-4xl font-black text-blue-700 tabular-nums">
+                        0.0 л
+                    </div>
+                    <div id="calcResultSubDetails" class="hidden text-[11px] font-semibold text-slate-600">
+                        —
+                    </div>
+                </div>
+            </div>
+
+            <!-- Кнопки дій внизу вікна: Закрити + Балон заправив -->
+            <div class="grid grid-cols-2 gap-2.5 pt-1">
+                <button type="button" onclick="closeModal('refillCalcModal')"
+                    class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm py-3.5 rounded-2xl transition cursor-pointer">
+                    Закрити
+                </button>
+                <button type="button" onclick="askConfirmRefillFromCalc()"
+                    class="bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-extrabold text-sm py-3.5 px-3 rounded-2xl shadow-md shadow-emerald-600/20 flex items-center justify-center gap-1.5 transition cursor-pointer">
+                    <i data-lucide="check-circle-2" class="w-4 h-4 stroke-[2.5]"></i>
+                    <span>Балон заправив</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- МОДАЛЬНЕ ВІКНО: Підтвердження після натискання "Балон заправив" у калькуляторі -->
+    <div id="confirmCalcRefillModal" class="fixed inset-0 bg-slate-900/80 backdrop-blur-xs z-[60] hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl space-y-4">
+            <div class="flex items-center gap-3 text-emerald-700">
+                <div class="bg-emerald-100 p-2.5 rounded-xl">
+                    <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+                </div>
+                <h3 class="font-extrabold text-base text-slate-900">Чи дійсно балон заправлений?</h3>
+            </div>
+            <p id="confirmCalcRefillDesc" class="text-xs text-slate-600 leading-relaxed">
+                У журналі заправок цього балона автоматично поставиться наступна галочка з сьогоднішньою датою.
+            </p>
+            <div class="flex gap-2.5 pt-1">
+                <button type="button" onclick="closeModal('confirmCalcRefillModal')"
+                    class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm py-3 rounded-xl transition cursor-pointer">
+                    Ні
+                </button>
+                <button type="button" id="confirmCalcRefillYesBtn" onclick="confirmAndApplyCalcRefill()"
+                    class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm py-3 rounded-xl shadow-sm transition cursor-pointer">
+                    Так, заправлений
+                </button>
+            </div>
+        </div>
+    </div>
+
     <!-- МОДАЛЬНЕ ВІКНО 7: Підтвердження ТО балона (скидання 8 галочок) -->
     <div id="resetCylinderToModal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
         <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl space-y-4">
@@ -878,7 +1121,7 @@
         </div>
     </div>
 
-    <!-- МОДАЛЬНЕ ВІКНО 9: Підтвердження заправки балона (Так / Ні) -->
+    <!-- МОДАЛЬНЕ ВІКНО 9: Підтвердження заправки балона при кліку на галочку (Так / Ні) -->
     <div id="confirmFillModal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
         <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl space-y-4">
             <div class="flex items-center gap-3 text-blue-600">
@@ -929,6 +1172,14 @@
         const MAX_CYLINDER_FILLS = 8;
         const POLL_INTERVAL_MS = 3000;
 
+        // Базові параметри балона за замовчуванням (поки не відредаговані під PIN-кодом)
+        const DEFAULT_CYL_SPECS = {
+            volumeLiters: 24.5,
+            tareWeightKg: 7.0,
+            maxFillPercent: 80,
+            gasDensity: 0.54
+        };
+
         // Список інструкцій (сюди підставимо шляхи до PDF-файлів)
         const INSTRUCTIONS_LIST = [
             {
@@ -978,7 +1229,12 @@
         let selectedCylObjectId = localStorage.getItem('cyl_selected_object') || null;
         let pendingResetCylId = null;
         let pendingDeleteCylId = null;
+        let pendingEditCylId = null;
         let pendingCheckAction = null; // { cylId, checkIndex, nextState }
+
+        // Стан калькулятора балона
+        let activeCalcCylId = null;
+        let isCalcAdminUnlocked = false;
 
         // Ініціалізація при завантаженні сторінки
         window.onload = async function () {
@@ -1221,7 +1477,11 @@
                     checks: [false, false, false, false, false, false, false, false],
                     checkDates: ["", "", "", "", "", "", "", ""],
                     toCount: 0,
-                    order: i
+                    order: i,
+                    volumeLiters: DEFAULT_CYL_SPECS.volumeLiters,
+                    tareWeightKg: DEFAULT_CYL_SPECS.tareWeightKg,
+                    maxFillPercent: DEFAULT_CYL_SPECS.maxFillPercent,
+                    gasDensity: DEFAULT_CYL_SPECS.gasDensity
                 };
             }
             return obj;
@@ -1334,6 +1594,19 @@
         // =========================================================
         // ЛОГІКА РОЗДІЛУ 2: ОБСЛУГОВУВАННЯ БАЛОНА (ГРУПИ: КИЇВ / РЕШТА)
         // =========================================================
+
+        function getCylinderSpecs(cyl) {
+            const vol = Number(cyl && cyl.volumeLiters);
+            const tare = Number(cyl && cyl.tareWeightKg);
+            const maxPct = Number(cyl && cyl.maxFillPercent);
+            const density = Number(cyl && cyl.gasDensity);
+            return {
+                volumeLiters: vol > 0 ? vol : DEFAULT_CYL_SPECS.volumeLiters,
+                tareWeightKg: tare >= 0 && !Number.isNaN(tare) ? tare : DEFAULT_CYL_SPECS.tareWeightKg,
+                maxFillPercent: maxPct > 0 && maxPct <= 100 ? maxPct : DEFAULT_CYL_SPECS.maxFillPercent,
+                gasDensity: density > 0 ? density : DEFAULT_CYL_SPECS.gasDensity
+            };
+        }
 
         function getCylObjectGroup(obj) {
             if (obj && (obj.group === 'kyiv' || obj.group === 'other')) {
@@ -1456,6 +1729,7 @@
                 const checkedCount = checks.filter(Boolean).length;
                 const isFull = checkedCount >= MAX_CYLINDER_FILLS;
                 const toCount = typeof cyl.toCount === 'number' ? cyl.toCount : 0;
+                const specs = getCylinderSpecs(cyl);
 
                 const card = document.createElement('div');
                 card.className = isFull
@@ -1501,23 +1775,28 @@
                 }
 
                 card.innerHTML = `
-                    <div class="flex items-center justify-between gap-2">
-                        <div class="flex items-center gap-2.5 min-w-0">
-                            <div class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${isFull ? 'bg-red-600 text-white' : 'bg-blue-50 text-blue-600'}">
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="flex items-start gap-2.5 min-w-0">
+                            <div class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 mt-0.5 ${isFull ? 'bg-red-600 text-white' : 'bg-blue-50 text-blue-600'}">
                                 <i data-lucide="flame" class="w-5 h-5"></i>
                             </div>
                             <div class="min-w-0">
-                                <div class="flex items-center gap-2 flex-wrap">
-                                    <h3 class="text-base sm:text-lg font-black ${isFull ? 'text-red-950' : 'text-slate-900'} truncate">
+                                <div class="flex items-center gap-1.5 flex-wrap">
+                                    <h3 class="text-base sm:text-lg font-black ${isFull ? 'text-red-950' : 'text-slate-900'} break-words">
                                         ${escapeHtml(cyl.name)}
                                     </h3>
+                                    <button type="button" onclick="openEditCylinderNameModal('${cyl.id}')"
+                                        class="p-1.5 rounded-lg text-slate-400 hover:text-blue-600 hover:bg-blue-50 transition cursor-pointer"
+                                        title="Перейменувати балон (потрібен PIN-код)">
+                                        <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                                    </button>
                                     ${isFull
                                         ? `<span class="inline-flex items-center gap-1 text-[11px] font-black bg-red-600 text-white px-2.5 py-0.5 rounded-full animate-pulse">🚨 ЗАВЕЗТИ НА ТО</span>`
                                         : `<span class="text-xs font-extrabold px-2 py-0.5 rounded-lg bg-slate-100 text-slate-600">${checkedCount} / ${MAX_CYLINDER_FILLS}</span>`
                                     }
                                 </div>
                                 <p class="text-[11px] font-semibold ${isFull ? 'text-red-800' : 'text-slate-400'}">
-                                    Пройдено ТО: ${toCount} раз(ів)
+                                    Пройдено ТО: ${toCount} раз(ів) • Об'єм ${specs.volumeLiters} л (тара ${specs.tareWeightKg} кг)
                                 </p>
                             </div>
                         </div>
@@ -1551,12 +1830,329 @@
                             ${checkboxesHtml}
                         </div>
                     </div>
+
+                    <!-- Кнопка калькулятора заправки внизу картки балона -->
+                    <div class="pt-1">
+                        <button type="button" onclick="openRefillCalcModal('${cyl.id}')"
+                            class="w-full py-3 px-4 rounded-2xl bg-blue-50 hover:bg-blue-600 text-blue-700 hover:text-white border border-blue-200 hover:border-blue-600 font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 transition active:scale-[0.99] cursor-pointer">
+                            <i data-lucide="calculator" class="w-4 h-4 stroke-[2.5]"></i>
+                            <span>Розрахувати, на скільки літрів заправити балон</span>
+                        </button>
+                    </div>
                 `;
 
                 listContainer.appendChild(card);
             });
 
             lucide.createIcons();
+        }
+
+        // РЕДАГУВАННЯ НАЗВИ БАЛОНА (ПІД PIN-КОДОМ 1104)
+        function openEditCylinderNameModal(cylId) {
+            if (!selectedCylObjectId || !cylObjectsMap[selectedCylObjectId]) return;
+            const obj = cylObjectsMap[selectedCylObjectId];
+            if (!obj.cylinders || !obj.cylinders[cylId]) return;
+
+            pendingEditCylId = cylId;
+            document.getElementById('editCylinderNameInput').value = obj.cylinders[cylId].name || '';
+            const pinInput = document.getElementById('editCylinderPinInput');
+            pinInput.value = '';
+            document.getElementById('editCylinderPinError').classList.add('hidden');
+            openModal('editCylinderNameModal');
+            setTimeout(() => document.getElementById('editCylinderNameInput').focus(), 50);
+        }
+
+        async function confirmEditCylinderName(event) {
+            event.preventDefault();
+            if (!pendingEditCylId || !selectedCylObjectId || !cylObjectsMap[selectedCylObjectId]) return;
+
+            const newName = document.getElementById('editCylinderNameInput').value.trim();
+            if (!newName) return;
+
+            const pinVal = document.getElementById('editCylinderPinInput').value.trim();
+            if (pinVal !== DELETE_PIN_CODE) {
+                document.getElementById('editCylinderPinError').classList.remove('hidden');
+                document.getElementById('editCylinderPinInput').focus();
+                return;
+            }
+
+            const btn = document.getElementById('confirmEditCylinderNameBtn');
+            btn.disabled = true;
+
+            try {
+                const res = await fetch(`${DB_BASE_URL}/cylinders/${selectedCylObjectId}/cylinders/${pendingEditCylId}.json`, {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name: newName })
+                });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+                closeModal('editCylinderNameModal');
+                showToast(`Балон перейменовано на «${newName}».`, "success");
+                await syncFromFirebase(false);
+            } catch (err) {
+                console.error(err);
+                showToast("Не вдалося зберегти нову назву балона.", "error");
+            } finally {
+                btn.disabled = false;
+                pendingEditCylId = null;
+            }
+        }
+
+        // =========================================================
+        // КАЛЬКУЛЯТОР ЗАПРАВКИ БАЛОНА + АДМІН-ПАРАМЕТРИ (1104)
+        // =========================================================
+
+        function openRefillCalcModal(cylId) {
+            if (!selectedCylObjectId || !cylObjectsMap[selectedCylObjectId]) return;
+            const obj = cylObjectsMap[selectedCylObjectId];
+            if (!obj.cylinders || !obj.cylinders[cylId]) return;
+
+            activeCalcCylId = cylId;
+            isCalcAdminUnlocked = false;
+
+            const cyl = obj.cylinders[cylId];
+            const specs = getCylinderSpecs(cyl);
+
+            document.getElementById('calcCylTitle').textContent = cyl.name || 'Розрахунок заправки';
+            document.getElementById('calcObjSubtitle').textContent = obj.name || '';
+
+            // Скидаємо адмін-панель при відкритті
+            document.getElementById('calcAdminSection').classList.add('hidden');
+            document.getElementById('calcPinPromptBox').classList.remove('hidden');
+            document.getElementById('calcParamsForm').classList.add('hidden');
+            document.getElementById('calcAdminPinInput').value = '';
+            document.getElementById('calcAdminPinError').classList.add('hidden');
+
+            // Заповнюємо поля форми параметрів поточними значеннями
+            document.getElementById('paramVolumeLiters').value = specs.volumeLiters;
+            document.getElementById('paramTareWeightKg').value = specs.tareWeightKg;
+            document.getElementById('paramMaxFillPercent').value = specs.maxFillPercent;
+            document.getElementById('paramGasDensity').value = specs.gasDensity;
+
+            // Оновлюємо верхню плашку паспортних даних
+            updateCalcSpecsDisplay(specs);
+
+            // Очищуємо поле поточної ваги і скидаємо блок результату
+            const scaleInput = document.getElementById('currentScaleWeightInput');
+            scaleInput.value = '';
+            recalculateRefillResult();
+
+            openModal('refillCalcModal');
+            setTimeout(() => scaleInput.focus(), 60);
+        }
+
+        function updateCalcSpecsDisplay(specs) {
+            const maxSafeLiters = (specs.volumeLiters * specs.maxFillPercent) / 100;
+            document.getElementById('specVolText').textContent = `${specs.volumeLiters} л`;
+            document.getElementById('specTareText').textContent = `${specs.tareWeightKg} кг`;
+            document.getElementById('specMaxPctText').textContent = `${specs.maxFillPercent}`;
+            document.getElementById('specMaxLitersText').textContent = `${maxSafeLiters.toFixed(1)} л`;
+        }
+
+        function toggleCalcAdminPanel() {
+            const adminSection = document.getElementById('calcAdminSection');
+            if (!adminSection.classList.contains('hidden')) {
+                adminSection.classList.add('hidden');
+                return;
+            }
+            adminSection.classList.remove('hidden');
+            if (isCalcAdminUnlocked) {
+                document.getElementById('calcPinPromptBox').classList.add('hidden');
+                document.getElementById('calcParamsForm').classList.remove('hidden');
+            } else {
+                document.getElementById('calcPinPromptBox').classList.remove('hidden');
+                document.getElementById('calcParamsForm').classList.add('hidden');
+                const pinInput = document.getElementById('calcAdminPinInput');
+                pinInput.value = '';
+                document.getElementById('calcAdminPinError').classList.add('hidden');
+                setTimeout(() => pinInput.focus(), 50);
+            }
+            lucide.createIcons();
+        }
+
+        function hideCalcAdminPanel() {
+            document.getElementById('calcAdminSection').classList.add('hidden');
+        }
+
+        function unlockCalcAdminSettings() {
+            const pinVal = document.getElementById('calcAdminPinInput').value.trim();
+            if (pinVal !== DELETE_PIN_CODE) {
+                document.getElementById('calcAdminPinError').classList.remove('hidden');
+                document.getElementById('calcAdminPinInput').focus();
+                return;
+            }
+            isCalcAdminUnlocked = true;
+            document.getElementById('calcPinPromptBox').classList.add('hidden');
+            document.getElementById('calcParamsForm').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        async function saveCylinderParams(event) {
+            event.preventDefault();
+            if (!activeCalcCylId || !selectedCylObjectId || !cylObjectsMap[selectedCylObjectId]) return;
+
+            const volumeLiters = parseFloat(document.getElementById('paramVolumeLiters').value);
+            const tareWeightKg = parseFloat(document.getElementById('paramTareWeightKg').value);
+            const maxFillPercent = parseFloat(document.getElementById('paramMaxFillPercent').value);
+            const gasDensity = parseFloat(document.getElementById('paramGasDensity').value);
+
+            if (!(volumeLiters > 0) || tareWeightKg < 0 || Number.isNaN(tareWeightKg) || !(maxFillPercent > 0 && maxFillPercent <= 100) || !(gasDensity > 0)) {
+                showToast("Перевірте коректність введених параметрів.", "error");
+                return;
+            }
+
+            const btn = document.getElementById('saveCalcParamsBtn');
+            btn.disabled = true;
+
+            try {
+                const updates = {
+                    volumeLiters,
+                    tareWeightKg,
+                    maxFillPercent,
+                    gasDensity
+                };
+
+                const res = await fetch(`${DB_BASE_URL}/cylinders/${selectedCylObjectId}/cylinders/${activeCalcCylId}.json`, {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(updates)
+                });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+                const cyl = cylObjectsMap[selectedCylObjectId].cylinders[activeCalcCylId];
+                Object.assign(cyl, updates);
+
+                updateCalcSpecsDisplay(getCylinderSpecs(cyl));
+                recalculateRefillResult();
+                hideCalcAdminPanel();
+                renderCylinderUI();
+                showToast("Параметри балона збережено!", "success");
+            } catch (err) {
+                console.error(err);
+                showToast("Не вдалося зберегти параметри балона.", "error");
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        function recalculateRefillResult() {
+            const box = document.getElementById('calcResultBox');
+            const captionEl = document.getElementById('calcResultCaption');
+            const mainValEl = document.getElementById('calcResultMainValue');
+            const subDetailsEl = document.getElementById('calcResultSubDetails');
+
+            if (!activeCalcCylId || !selectedCylObjectId || !cylObjectsMap[selectedCylObjectId]) return;
+            const cyl = cylObjectsMap[selectedCylObjectId].cylinders[activeCalcCylId];
+            if (!cyl) return;
+
+            const specs = getCylinderSpecs(cyl);
+            const rawVal = document.getElementById('currentScaleWeightInput').value.trim();
+
+            if (rawVal === '') {
+                box.className = "rounded-2xl p-4 bg-blue-50 border-2 border-blue-200 text-center space-y-1.5";
+                captionEl.className = "text-xs font-bold text-blue-800";
+                captionEl.textContent = "Введіть вагу балона з ваг, щоб побачити точну кількість літрів для заправки";
+                mainValEl.classList.add('hidden');
+                subDetailsEl.classList.add('hidden');
+                return;
+            }
+
+            const scaleWeight = parseFloat(rawVal);
+            if (Number.isNaN(scaleWeight) || scaleWeight < 0) {
+                box.className = "rounded-2xl p-4 bg-amber-50 border-2 border-amber-300 text-center space-y-1.5";
+                captionEl.className = "text-xs font-bold text-amber-800";
+                captionEl.textContent = "Введіть коректне число ваги (кг)";
+                mainValEl.classList.add('hidden');
+                subDetailsEl.classList.add('hidden');
+                return;
+            }
+
+            if (scaleWeight < specs.tareWeightKg) {
+                box.className = "rounded-2xl p-4 bg-red-50 border-2 border-red-300 text-center space-y-1.5";
+                captionEl.className = "text-xs font-extrabold text-red-700";
+                captionEl.textContent = `Помилка: введена вага (${scaleWeight} кг) менша за вагу пустого балона (${specs.tareWeightKg} кг)`;
+                mainValEl.classList.add('hidden');
+                subDetailsEl.classList.add('hidden');
+                return;
+            }
+
+            const remainingGasKg = Math.max(0, scaleWeight - specs.tareWeightKg);
+            const remainingGasLiters = remainingGasKg / specs.gasDensity;
+            const maxSafeLiters = (specs.volumeLiters * specs.maxFillPercent) / 100;
+            const litersToFill = maxSafeLiters - remainingGasLiters;
+
+            if (litersToFill <= 0.1) {
+                box.className = "rounded-2xl p-4 bg-red-50 border-2 border-red-400 text-center space-y-1.5";
+                captionEl.className = "text-xs font-extrabold text-red-700";
+                captionEl.textContent = `🚨 Балон вже заповнений до ліміту ${specs.maxFillPercent}%! Дозаправка не потрібна`;
+                mainValEl.className = "text-2xl sm:text-3xl font-black text-red-700 tabular-nums";
+                mainValEl.textContent = "0.0 л";
+                mainValEl.classList.remove('hidden');
+                subDetailsEl.className = "text-[11px] font-semibold text-red-800";
+                subDetailsEl.textContent = `У балоні зараз ~${remainingGasLiters.toFixed(1)} л (${remainingGasKg.toFixed(2)} кг) при максимумі ${maxSafeLiters.toFixed(1)} л`;
+                subDetailsEl.classList.remove('hidden');
+                return;
+            }
+
+            box.className = "rounded-2xl p-4 bg-emerald-50 border-2 border-emerald-400 text-center space-y-1.5";
+            captionEl.className = "text-xs font-extrabold text-emerald-900 uppercase tracking-wide";
+            captionEl.textContent = `Заправити на (до ліміту ${specs.maxFillPercent}%):`;
+            mainValEl.className = "text-3xl sm:text-4xl font-black text-emerald-700 tabular-nums";
+            mainValEl.textContent = `${litersToFill.toFixed(1)} л`;
+            mainValEl.classList.remove('hidden');
+
+            subDetailsEl.className = "text-[11px] font-semibold text-emerald-900";
+            subDetailsEl.textContent = `Залишок у балоні: ${remainingGasKg.toFixed(2)} кг (~${remainingGasLiters.toFixed(1)} л) • Макс. об'єм: ${maxSafeLiters.toFixed(1)} л`;
+            subDetailsEl.classList.remove('hidden');
+        }
+
+        // КНОПКА "БАЛОН ЗАПРАВИВ" У ВІКНІ КАЛЬКУЛЯТОРА -> ПІДТВЕРДЖЕННЯ -> АВТОГАЛОЧКА
+        function askConfirmRefillFromCalc() {
+            if (!activeCalcCylId || !selectedCylObjectId || !cylObjectsMap[selectedCylObjectId]) return;
+            const obj = cylObjectsMap[selectedCylObjectId];
+            const cyl = obj.cylinders ? obj.cylinders[activeCalcCylId] : null;
+            if (!cyl) return;
+
+            const checks = normalizeChecks(cyl.checks);
+            const nextFreeIdx = checks.findIndex(v => !v);
+
+            if (nextFreeIdx === -1) {
+                showToast(`Усі 8 відміток для «${cyl.name}» вже заповнені! Спочатку проведіть ТО.`, "error");
+                return;
+            }
+
+            document.getElementById('confirmCalcRefillDesc').innerHTML =
+                `Балон: <strong>${escapeHtml(cyl.name)}</strong> (${escapeHtml(obj.name)}). Буде автоматично поставлено відмітку заправки <strong>№${nextFreeIdx + 1}</strong> з сьогоднішньою датою.`;
+            openModal('confirmCalcRefillModal');
+        }
+
+        async function confirmAndApplyCalcRefill() {
+            if (!activeCalcCylId || !selectedCylObjectId || !cylObjectsMap[selectedCylObjectId]) return;
+            const obj = cylObjectsMap[selectedCylObjectId];
+            const cyl = obj.cylinders ? obj.cylinders[activeCalcCylId] : null;
+            if (!cyl) return;
+
+            const checks = normalizeChecks(cyl.checks);
+            const nextFreeIdx = checks.findIndex(v => !v);
+            if (nextFreeIdx === -1) {
+                closeModal('confirmCalcRefillModal');
+                showToast("Усі 8 галочок вже стоять. Потрібне ТО балона.", "error");
+                return;
+            }
+
+            const btn = document.getElementById('confirmCalcRefillYesBtn');
+            btn.disabled = true;
+            const targetCylId = activeCalcCylId;
+
+            try {
+                closeModal('confirmCalcRefillModal');
+                closeModal('refillCalcModal');
+                await toggleCylinderCheck(targetCylId, nextFreeIdx, true);
+                showToast(`Заправку №${nextFreeIdx + 1} для «${cyl.name}» зафіксовано!`, "success");
+            } finally {
+                btn.disabled = false;
+            }
         }
 
         function renderCylGroupButtons() {
@@ -1835,7 +2431,11 @@
                     checks: [false, false, false, false, false, false, false, false],
                     checkDates: ["", "", "", "", "", "", "", ""],
                     toCount: 0,
-                    order: maxOrder + 1
+                    order: maxOrder + 1,
+                    volumeLiters: DEFAULT_CYL_SPECS.volumeLiters,
+                    tareWeightKg: DEFAULT_CYL_SPECS.tareWeightKg,
+                    maxFillPercent: DEFAULT_CYL_SPECS.maxFillPercent,
+                    gasDensity: DEFAULT_CYL_SPECS.gasDensity
                 };
 
                 const res = await fetch(`${DB_BASE_URL}/cylinders/${selectedCylObjectId}/cylinders.json`, {
@@ -2215,6 +2815,32 @@
                 `;
                 container.appendChild(btn);
             });
+        }
+
+        function askConfirmStartGenerator() {
+            if (!selectedLocationId || !generatorsMap[selectedLocationId]) return;
+            const loc = generatorsMap[selectedLocationId];
+
+            if (loc.activeSession) {
+                showToast("Генератор на цій локації вже запущено!", "error");
+                return;
+            }
+
+            const teacherName = document.getElementById('teacherNameInput').value.trim();
+            if (!teacherName) {
+                showToast("Спочатку введіть ваше ім'я у поле вище!", "error");
+                document.getElementById('teacherNameInput').focus();
+                return;
+            }
+
+            document.getElementById('confirmStartGenDesc').innerHTML =
+                `Локація: <strong>${escapeHtml(loc.name)}</strong> • Відповідальний: <strong>${escapeHtml(teacherName)}</strong>. Розпочнеться відлік мотогодин.`;
+            openModal('confirmStartGenModal');
+        }
+
+        async function confirmAndStartGenerator() {
+            closeModal('confirmStartGenModal');
+            await startGenerator();
         }
 
         async function startGenerator() {
