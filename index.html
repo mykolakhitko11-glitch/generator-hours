@@ -139,7 +139,7 @@
         })();
     </script>
 </head>
-<body class="min-h-screen flex flex-col pb-12">
+<body class="min-h-screen flex flex-col pb-6">
 
     <!-- Верхня панель (прихована на головному екрані, показується всередині розділів) -->
     <header id="mainHeader" class="hidden bg-slate-900 text-white sticky top-0 z-30 shadow-md">
@@ -518,6 +518,13 @@
         </div>
 
     </main>
+
+    <!-- Футер з номером версії програми -->
+    <footer class="max-w-2xl w-full mx-auto px-4 pt-6 pb-2 flex items-center justify-center">
+        <span id="appVersionBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-200/80 text-slate-500 text-[11px] font-bold tracking-wider select-none">
+            ТехОблік • v10
+        </span>
+    </footer>
 
     <!-- ========================================================= -->
     <!-- МОДАЛЬНІ ВІКНА ДЛЯ ГЕНЕРАТОРА                             -->
@@ -1166,6 +1173,7 @@
 
     <!-- Логіка підключення до Firebase Realtime Database через REST API -->
     <script>
+        const APP_VERSION = "v10";
         const DB_BASE_URL = "https://oblk-61474-default-rtdb.firebaseio.com";
         const DELETE_PIN_CODE = "1104";
         const OIL_LIMIT_HOURS = 20.0;
@@ -1238,6 +1246,9 @@
 
         // Ініціалізація при завантаженні сторінки
         window.onload = async function () {
+            const versionBadge = document.getElementById('appVersionBadge');
+            if (versionBadge) versionBadge.textContent = `ТехОблік • ${APP_VERSION}`;
+
             lucide.createIcons();
 
             const savedName = localStorage.getItem('gen_teacher_name') || '';
