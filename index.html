@@ -325,7 +325,7 @@
                     </div>
 
                     <div class="shrink-0 flex flex-wrap items-center justify-end gap-1.5">
-                        <!-- Кнопка ручного додавання годин (перенесена сюди з хедера) -->
+                        <!-- Кнопка ручного додавання годин -->
                         <button type="button" id="manualAddCardBtn" onclick="openManualAddModal()"
                             class="inline-flex items-center gap-1.5 bg-slate-100 hover:bg-slate-200 active:scale-[0.98] text-slate-800 text-xs font-extrabold px-2.5 py-1.5 rounded-xl border border-slate-200 transition cursor-pointer"
                             title="Додати відпрацьовані години вручну">
@@ -340,7 +340,7 @@
                             <i data-lucide="pencil" class="w-4 h-4"></i>
                         </button>
 
-                        <!-- Іконка корзини (видалення локації під PIN 1104, без тексту) -->
+                        <!-- Іконка корзини (видалення локації під PIN 1104) -->
                         <button type="button" id="deleteLocationBtn" onclick="askDeleteLocation()"
                             class="p-2 rounded-xl text-red-600 bg-red-50 hover:bg-red-100 border border-red-200 transition cursor-pointer"
                             title="Видалити цю локацію (потрібен PIN-код)">
@@ -355,7 +355,7 @@
                     </div>
                 </div>
 
-                <!-- БЛОК 1: КОЛИ ГЕНЕРАТОР ВИМКНЕНИЙ (сірий підпис прибрано) -->
+                <!-- БЛОК 1: КОЛИ ГЕНЕРАТОР ВИМКНЕНИЙ -->
                 <div id="stoppedPanel">
                     <button type="button" onclick="askConfirmStartGenerator()" id="startBtn"
                         class="w-full bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-black text-base sm:text-lg py-4 px-6 rounded-2xl shadow-lg shadow-emerald-600/20 flex items-center justify-center gap-3 transition cursor-pointer">
@@ -541,7 +541,7 @@
         </button>
 
         <span id="appVersionBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-200/80 text-slate-500 text-[11px] font-bold tracking-wider select-none">
-            ТехОблік • v11
+            ТехОблік • v12
         </span>
     </footer>
 
@@ -1107,7 +1107,7 @@
                         Введіть вагу балона з ваг, щоб побачити точну кількість літрів для заправки
                     </div>
                     <div id="calcResultMainValue" class="hidden text-3xl sm:text-4xl font-black text-blue-700 tabular-nums">
-                        0.0 л
+                        0 л
                     </div>
                     <div id="calcResultSubDetails" class="hidden text-[11px] font-semibold text-slate-600">
                         —
@@ -1293,7 +1293,7 @@
 
     <!-- Логіка підключення до Firebase Realtime Database через REST API -->
     <script>
-        const APP_VERSION = "v11";
+        const APP_VERSION = "v12";
         const DB_BASE_URL = "https://oblk-61474-default-rtdb.firebaseio.com";
         const DELETE_PIN_CODE = "1104";
         const OIL_LIMIT_HOURS = 20.0;
@@ -2425,12 +2425,16 @@
             const maxSafeLiters = (specs.volumeLiters * specs.maxFillPercent) / 100;
             const litersToFill = maxSafeLiters - remainingGasLiters;
 
-            if (litersToFill <= 0.1) {
+            // Заокруглення за правилом: .1-.5 -> вниз (до цілого), .6-.9 -> вгору
+            const exactOneDecimal = Number(litersToFill.toFixed(1));
+            const roundedLiters = Math.max(0, Math.ceil(exactOneDecimal - 0.5));
+
+            if (roundedLiters <= 0 || litersToFill <= 0.1) {
                 box.className = "rounded-2xl p-4 bg-red-50 border-2 border-red-400 text-center space-y-1.5";
                 captionEl.className = "text-xs font-extrabold text-red-700";
                 captionEl.textContent = `🚨 Балон вже заповнений до ліміту ${specs.maxFillPercent}%! Дозаправка не потрібна`;
                 mainValEl.className = "text-2xl sm:text-3xl font-black text-red-700 tabular-nums";
-                mainValEl.textContent = "0.0 л";
+                mainValEl.textContent = "0 л";
                 mainValEl.classList.remove('hidden');
                 subDetailsEl.className = "text-[11px] font-semibold text-red-800";
                 subDetailsEl.textContent = `У балоні зараз ~${remainingGasLiters.toFixed(1)} л (${remainingGasKg.toFixed(2)} кг) при максимумі ${maxSafeLiters.toFixed(1)} л`;
@@ -2442,11 +2446,11 @@
             captionEl.className = "text-xs font-extrabold text-emerald-900 uppercase tracking-wide";
             captionEl.textContent = `Заправити на (до ліміту ${specs.maxFillPercent}%):`;
             mainValEl.className = "text-3xl sm:text-4xl font-black text-emerald-700 tabular-nums";
-            mainValEl.textContent = `${litersToFill.toFixed(1)} л`;
+            mainValEl.textContent = `${roundedLiters} л`;
             mainValEl.classList.remove('hidden');
 
             subDetailsEl.className = "text-[11px] font-semibold text-emerald-900";
-            subDetailsEl.textContent = `Залишок у балоні: ${remainingGasKg.toFixed(2)} кг (~${remainingGasLiters.toFixed(1)} л) • Макс. об'єм: ${maxSafeLiters.toFixed(1)} л`;
+            subDetailsEl.textContent = `Точний розрахунок: ${exactOneDecimal.toFixed(1)} л • Залишок: ${remainingGasKg.toFixed(2)} кг (~${remainingGasLiters.toFixed(1)} л)`;
             subDetailsEl.classList.remove('hidden');
         }
 
