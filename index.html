@@ -294,39 +294,18 @@
                 </div>
             </section>
 
+            <!-- КАРТКА КЕРУВАННЯ ГЕНЕРАТОРОМ -->
             <section id="controlCard" class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border-2 border-slate-200 space-y-4 transition-colors">
-                <div class="flex items-start justify-between gap-2">
-                    <div class="min-w-0">
-                        <h2 id="currentLocationTitle" class="text-xl sm:text-2xl font-black text-slate-900 tracking-tight break-words">—</h2>
-                    </div>
-
-                    <div class="shrink-0 flex flex-wrap items-center justify-end gap-1.5">
-                        <button type="button" id="manualAddCardBtn" onclick="openManualAddModal()"
-                            class="inline-flex items-center gap-1.5 bg-slate-100 hover:bg-slate-200 active:scale-[0.98] text-slate-800 text-xs font-extrabold px-2.5 py-1.5 rounded-xl border border-slate-200 transition cursor-pointer"
-                            title="Додати відпрацьовані години вручну">
-                            <i data-lucide="clock-4" class="w-3.5 h-3.5 text-amber-600"></i>
-                            <span>+ Додати вручну</span>
-                        </button>
-
-                        <button type="button" id="editLocationBtn" onclick="openEditLocationNameModal()"
-                            class="p-2 rounded-xl text-slate-500 hover:text-blue-600 bg-slate-100 hover:bg-blue-50 border border-slate-200 transition cursor-pointer"
-                            title="Редагувати назву локації (потрібен PIN-код)">
-                            <i data-lucide="pencil" class="w-4 h-4"></i>
-                        </button>
-
-                        <button type="button" id="deleteLocationBtn" onclick="askDeleteLocation()"
-                            class="p-2 rounded-xl text-red-600 bg-red-50 hover:bg-red-100 border border-red-200 transition cursor-pointer"
-                            title="Видалити цю локацію (потрібен PIN-код)">
-                            <i data-lucide="trash-2" class="w-4 h-4"></i>
-                        </button>
-
-                        <div id="liveStateBadge" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-extrabold bg-slate-100 text-slate-600">
-                            <span class="w-2.5 h-2.5 rounded-full bg-slate-400"></span>
-                            <span>ВИМКНЕНИЙ</span>
-                        </div>
+                <!-- 1. Назва об'єкта по центру -->
+                <div class="text-center space-y-1.5">
+                    <h2 id="currentLocationTitle" class="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight break-words">—</h2>
+                    <div id="liveStateBadge" class="hidden inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-100 text-emerald-800">
+                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-600 animate-ping"></span>
+                        <span>ПРАЦЮЄ ЗАРАЗ</span>
                     </div>
                 </div>
 
+                <!-- 2. Кнопка ЗАПУСТИТИ ГЕНЕРАТОР -->
                 <div id="stoppedPanel">
                     <button type="button" onclick="askConfirmStartGenerator()" id="startBtn"
                         class="w-full bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-black text-base sm:text-lg py-4 px-6 rounded-2xl shadow-lg shadow-emerald-600/20 flex items-center justify-center gap-3 transition cursor-pointer">
@@ -335,6 +314,7 @@
                     </button>
                 </div>
 
+                <!-- Або панель активної сесії та кнопка ЗУПИНИТИ -->
                 <div id="runningPanel" class="hidden space-y-4">
                     <div class="bg-slate-900 text-white rounded-2xl p-5 text-center space-y-2 shadow-inner relative overflow-hidden">
                         <div class="text-[11px] font-bold uppercase tracking-widest text-emerald-400 flex items-center justify-center gap-1.5">
@@ -355,6 +335,30 @@
                         class="w-full bg-red-600 hover:bg-red-700 active:scale-[0.99] text-white font-black text-base sm:text-lg py-4 px-6 rounded-2xl shadow-lg shadow-red-600/25 flex items-center justify-center gap-3 transition cursor-pointer">
                         <i data-lucide="square" class="w-6 h-6 fill-current"></i>
                         <span>ЗУПИНИТИ ГЕНЕРАТОР</span>
+                    </button>
+                </div>
+
+                <!-- 3. Внизу: + Додати вручну, Редагувати та Видалити -->
+                <div id="cardBottomActions" class="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-center gap-2">
+                    <button type="button" id="manualAddCardBtn" onclick="openManualAddModal()"
+                        class="inline-flex items-center gap-1.5 bg-slate-100 hover:bg-slate-200 active:scale-[0.98] text-slate-800 text-xs font-extrabold px-3.5 py-2 rounded-xl border border-slate-200 transition cursor-pointer"
+                        title="Додати відпрацьовані години вручну">
+                        <i data-lucide="clock-4" class="w-4 h-4 text-amber-600"></i>
+                        <span>+ Додати вручну</span>
+                    </button>
+
+                    <button type="button" id="editLocationBtn" onclick="openEditLocationNameModal()"
+                        class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold text-slate-600 hover:text-blue-600 bg-slate-100 hover:bg-blue-50 border border-slate-200 transition cursor-pointer"
+                        title="Редагувати назву локації (потрібен PIN-код)">
+                        <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                        <span>Редагувати</span>
+                    </button>
+
+                    <button type="button" id="deleteLocationBtn" onclick="askDeleteLocation()"
+                        class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold text-red-600 bg-red-50 hover:bg-red-100 border border-red-200 transition cursor-pointer"
+                        title="Видалити цю локацію (потрібен PIN-код)">
+                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                        <span>Видалити</span>
                     </button>
                 </div>
             </section>
@@ -488,7 +492,7 @@
         </button>
 
         <span id="appVersionBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-200/80 text-slate-500 text-[11px] font-bold tracking-wider select-none">
-            ТехОблік • v13
+            ТехОблік • v14
         </span>
     </footer>
 
@@ -1224,7 +1228,7 @@
 
     <!-- Логіка підключення до Firebase Realtime Database через REST API -->
     <script>
-        const APP_VERSION = "v13";
+        const APP_VERSION = "v14";
         const DB_BASE_URL = "https://oblk-61474-default-rtdb.firebaseio.com";
         const DELETE_PIN_CODE = "1104";
         const OIL_LIMIT_HOURS = 20.0;
@@ -2877,34 +2881,26 @@
             const liveBadge = document.getElementById('liveStateBadge');
             const stoppedPanel = document.getElementById('stoppedPanel');
             const runningPanel = document.getElementById('runningPanel');
-            const deleteLocBtn = document.getElementById('deleteLocationBtn');
-            const editLocBtn = document.getElementById('editLocationBtn');
-            const manualCardBtn = document.getElementById('manualAddCardBtn');
+            const cardBottomActions = document.getElementById('cardBottomActions');
 
             if (!selectedLocationId || !generatorsMap[selectedLocationId]) {
                 const groupLabel = selectedGenGroup === 'kyiv' ? 'Київ' : 'Решта';
                 document.getElementById('currentLocationTitle').textContent = `Група «${groupLabel}» порожня`;
-                deleteLocBtn.classList.add('hidden');
-                editLocBtn.classList.add('hidden');
-                manualCardBtn.classList.add('hidden');
+                cardBottomActions.classList.add('hidden');
                 controlCard.className = "bg-white rounded-3xl p-5 sm:p-6 shadow-sm border-2 border-slate-200 space-y-5 transition-colors";
-                liveBadge.className = "inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-extrabold bg-slate-100 text-slate-500";
-                liveBadge.innerHTML = `<span>НЕМАЄ ЛОКАЦІЙ</span>`;
+                liveBadge.classList.add('hidden');
                 runningPanel.classList.add('hidden');
                 stoppedPanel.classList.add('hidden');
                 return;
             }
 
-            deleteLocBtn.classList.remove('hidden');
-            editLocBtn.classList.remove('hidden');
-            manualCardBtn.classList.remove('hidden');
+            cardBottomActions.classList.remove('hidden');
             const loc = generatorsMap[selectedLocationId];
             document.getElementById('currentLocationTitle').textContent = loc.name || 'Генератор';
 
             if (loc.activeSession && loc.activeSession.startedAt) {
                 controlCard.className = "bg-white rounded-3xl p-5 sm:p-6 shadow-md border-2 border-emerald-500 space-y-4 transition-colors";
-                liveBadge.className = "inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-extrabold bg-emerald-100 text-emerald-800";
-                liveBadge.innerHTML = `<span class="w-2.5 h-2.5 rounded-full bg-emerald-600 animate-ping"></span><span>ПРАЦЮЄ ЗАРАЗ</span>`;
+                liveBadge.classList.remove('hidden');
 
                 stoppedPanel.classList.add('hidden');
                 runningPanel.classList.remove('hidden');
@@ -2915,8 +2911,7 @@
                     `Запустив: <strong class="text-white">${escapeHtml(loc.activeSession.startedBy || 'Викладач')}</strong> • ${startDateStr} о ${startTimeStr}`;
             } else {
                 controlCard.className = "bg-white rounded-3xl p-5 sm:p-6 shadow-sm border-2 border-slate-200 space-y-4 transition-colors";
-                liveBadge.className = "inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-extrabold bg-slate-100 text-slate-600";
-                liveBadge.innerHTML = `<span class="w-2.5 h-2.5 rounded-full bg-slate-400"></span><span>ВИМКНЕНИЙ</span>`;
+                liveBadge.classList.add('hidden');
 
                 runningPanel.classList.add('hidden');
                 stoppedPanel.classList.remove('hidden');
