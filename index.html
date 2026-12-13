@@ -141,7 +141,7 @@
 </head>
 <body class="min-h-screen flex flex-col pb-6">
 
-    <!-- Верхня панель (без синього фону, з контрастним темним текстом) -->
+    <!-- Верхня панель -->
     <header id="mainHeader" class="hidden bg-transparent text-slate-900 pt-3">
         <div class="max-w-2xl mx-auto px-4 py-2 flex items-center justify-between gap-2">
             <div class="flex items-center gap-2.5 min-w-0">
@@ -199,7 +199,7 @@
                                 Обслуговування генератора
                             </div>
                             <p class="text-xs text-slate-500 font-medium">
-                                Мотогодини, таймер роботи та заміна масла (ліміт 20 год)
+                                Мотогодини, таймер роботи та інтервал заміни масла
                             </p>
                             <div id="homeGenStatusBadge" class="pt-1 flex flex-wrap gap-1.5"></div>
                         </div>
@@ -363,13 +363,22 @@
                 </div>
             </section>
 
+            <!-- ЛІЧИЛЬНИК ГОДИН ТА ІНТЕРВАЛ ЗАМІНИ МАСЛА -->
             <section class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-slate-200 space-y-4">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div>
                         <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Напрацьовано після заміни масла</span>
-                        <div class="flex items-baseline gap-2 mt-0.5">
-                            <span id="totalHoursBig" class="text-3xl sm:text-4xl font-black text-slate-900 tabular-nums">0.0</span>
-                            <span class="text-base font-bold text-slate-400">/ 20.0 год</span>
+                        <div class="flex items-center gap-2 mt-0.5 flex-wrap">
+                            <div class="flex items-baseline gap-2">
+                                <span id="totalHoursBig" class="text-3xl sm:text-4xl font-black text-slate-900 tabular-nums">0.0</span>
+                                <span class="text-base font-bold text-slate-400">/ <span id="oilLimitLabel">20.0</span> год</span>
+                            </div>
+                            <button type="button" id="editGenOilParamsBtn" onclick="openGenOilParamsModal()"
+                                class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-amber-100 text-slate-600 hover:text-amber-900 border border-slate-200 hover:border-amber-300 text-xs font-extrabold transition cursor-pointer"
+                                title="Змінити інтервал заміни масла для цього генератора (потрібен пароль 1104)">
+                                <i data-lucide="settings" class="w-3.5 h-3.5"></i>
+                                <span>Регламент</span>
+                            </button>
                         </div>
                         <p id="exactDurationBreakdown" class="text-xs font-semibold text-slate-500 mt-0.5">
                             Точний час: 0 год 00 хв
@@ -492,9 +501,83 @@
         </button>
 
         <span id="appVersionBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-200/80 text-slate-500 text-[11px] font-bold tracking-wider select-none">
-            ТехОблік • v14
+            ТехОблік • v15
         </span>
     </footer>
+
+    <!-- МОДАЛЬНЕ ВІКНО: Індивідуальні параметри регламенту генератора (ПІД ПАРОЛЕМ 1104) -->
+    <div id="genOilParamsModal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <div class="bg-amber-100 text-amber-800 p-2 rounded-xl shrink-0">
+                        <i data-lucide="settings" class="w-5 h-5"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <h3 class="font-extrabold text-base text-slate-900 truncate">Регламент заміни масла</h3>
+                        <p id="genOilParamsSubtitle" class="text-[11px] font-semibold text-slate-400 truncate">—</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeModal('genOilParamsModal')" class="p-1.5 rounded-xl text-slate-400 hover:bg-slate-100 cursor-pointer">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <form onsubmit="confirmGenOilParams(event)" class="space-y-3.5">
+                <div>
+                    <label for="genOilLimitInput" class="block text-xs font-bold text-slate-700 mb-1">
+                        Через скільки годин змінювати масло? <span class="text-red-500">*</span>
+                    </label>
+                    <div class="relative">
+                        <input type="number" step="0.5" min="1" max="1000" id="genOilLimitInput" required
+                            oninput="updateGenOilWarnPreview()"
+                            placeholder="Наприклад: 20 або 50"
+                            class="w-full px-4 py-2.5 pr-12 bg-slate-50 border border-slate-300 rounded-xl text-base font-black text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500 tabular-nums">
+                        <span class="absolute right-4 top-2.5 text-xs font-extrabold text-slate-400">год</span>
+                    </div>
+                    <div class="flex flex-wrap gap-1.5 mt-2">
+                        <button type="button" onclick="setGenOilPreset(10)" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-amber-100 text-[11px] font-bold text-slate-700 cursor-pointer">10 год</button>
+                        <button type="button" onclick="setGenOilPreset(20)" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-amber-100 text-[11px] font-bold text-slate-700 cursor-pointer">20 год</button>
+                        <button type="button" onclick="setGenOilPreset(30)" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-amber-100 text-[11px] font-bold text-slate-700 cursor-pointer">30 год</button>
+                        <button type="button" onclick="setGenOilPreset(50)" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-amber-100 text-[11px] font-bold text-slate-700 cursor-pointer">50 год</button>
+                        <button type="button" onclick="setGenOilPreset(100)" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-amber-100 text-[11px] font-bold text-slate-700 cursor-pointer">100 год</button>
+                    </div>
+                </div>
+
+                <div>
+                    <label for="genOilWarnInput" class="block text-xs font-bold text-slate-700 mb-1">
+                        Жовте попередження «Скоро заміна» з (год)
+                    </label>
+                    <input type="number" step="0.5" min="0.5" max="999" id="genOilWarnInput" required
+                        class="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500 tabular-nums">
+                    <p class="text-[11px] text-slate-400 font-medium mt-1">
+                        Автоматично ставиться 80% від ліміту, але можна змінити вручну.
+                    </p>
+                </div>
+
+                <div>
+                    <label for="genOilParamsPinInput" class="block text-xs font-bold text-slate-700 mb-1">
+                        Пароль підтвердження <span class="text-red-500">*</span>
+                    </label>
+                    <input type="password" id="genOilParamsPinInput" inputmode="numeric" maxlength="10" placeholder="••••"
+                        oninput="document.getElementById('genOilParamsPinError').classList.add('hidden')"
+                        class="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-center text-base font-black tracking-widest focus:outline-none focus:ring-2 focus:ring-amber-500">
+                    <p id="genOilParamsPinError" class="hidden text-xs font-bold text-red-600 mt-1">
+                        Невірний пароль!
+                    </p>
+                </div>
+
+                <div class="flex gap-2.5 pt-1">
+                    <button type="button" onclick="closeModal('genOilParamsModal')" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm py-2.5 rounded-xl transition cursor-pointer">
+                        Скасувати
+                    </button>
+                    <button type="submit" id="confirmGenOilParamsBtn" class="flex-1 bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm py-2.5 rounded-xl shadow-sm transition cursor-pointer">
+                        Зберегти
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
 
     <!-- МОДАЛЬНЕ ВІКНО ЕКСПОРТУ В EXCEL (ПІД ПАРОЛЕМ 1104) -->
     <div id="exportExcelModal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
@@ -576,7 +659,7 @@
                 </button>
             </div>
 
-            <p class="text-xs text-slate-600 leading-relaxed">
+            <p id="oilChangeModalDesc" class="text-xs text-slate-600 leading-relaxed">
                 Лічильник мотогодин для цієї локації буде <strong>обнулено (0.0 / 20.0 год)</strong>. Уся попередня історія запусків залишиться в журналі.
             </p>
 
@@ -676,6 +759,11 @@
                     <label class="block text-xs font-bold text-slate-700 mb-1.5">Назва локації <span class="text-red-500">*</span></label>
                     <input type="text" id="newLocationName" required placeholder="Напр.: Позняки (Генератор 2)"
                         class="w-full px-4 py-3 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5">Інтервал заміни масла (год) <span class="text-red-500">*</span></label>
+                    <input type="number" step="0.5" min="1" max="1000" id="newLocationOilLimit" value="20" required
+                        class="w-full px-4 py-3 bg-slate-50 border border-slate-300 rounded-xl text-sm font-bold focus:outline-none focus:ring-2 focus:ring-blue-500">
                 </div>
                 <div class="flex gap-2.5 pt-1">
                     <button type="button" onclick="closeModal('addLocationModal')" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm py-3 rounded-xl transition">
@@ -1228,10 +1316,10 @@
 
     <!-- Логіка підключення до Firebase Realtime Database через REST API -->
     <script>
-        const APP_VERSION = "v14";
+        const APP_VERSION = "v15";
         const DB_BASE_URL = "https://oblk-61474-default-rtdb.firebaseio.com";
         const DELETE_PIN_CODE = "1104";
-        const OIL_LIMIT_HOURS = 20.0;
+        const DEFAULT_OIL_LIMIT_HOURS = 20.0;
         const MAX_CYLINDER_FILLS = 8;
         const POLL_INTERVAL_MS = 3000;
 
@@ -1293,6 +1381,16 @@
         let activeCalcCylId = null;
         let isCalcAdminUnlocked = false;
 
+        function getGenOilSpecs(loc) {
+            const rawLimit = Number(loc && loc.oilLimitHours);
+            const limitHours = rawLimit > 0 ? rawLimit : DEFAULT_OIL_LIMIT_HOURS;
+            const rawWarn = Number(loc && loc.oilWarnHours);
+            const warnHours = (rawWarn > 0 && rawWarn < limitHours)
+                ? rawWarn
+                : Number((limitHours * 0.8).toFixed(1));
+            return { limitHours, warnHours };
+        }
+
         window.onload = async function () {
             const versionBadge = document.getElementById('appVersionBadge');
             if (versionBadge) versionBadge.textContent = `ТехОблік • ${APP_VERSION}`;
@@ -1327,6 +1425,90 @@
                 }
             }, 1000);
         };
+
+        // =========================================================
+        // ІНДИВІДУАЛЬНИЙ РЕГЛАМЕНТ ЗАМІНИ МАСЛА (ПІД ПАРОЛЕМ 1104)
+        // =========================================================
+        function openGenOilParamsModal() {
+            if (!selectedLocationId || !generatorsMap[selectedLocationId]) return;
+            const loc = generatorsMap[selectedLocationId];
+            const specs = getGenOilSpecs(loc);
+
+            document.getElementById('genOilParamsSubtitle').textContent = loc.name || 'Генератор';
+            document.getElementById('genOilLimitInput').value = specs.limitHours;
+            document.getElementById('genOilWarnInput').value = specs.warnHours;
+
+            const pinInput = document.getElementById('genOilParamsPinInput');
+            pinInput.value = '';
+            document.getElementById('genOilParamsPinError').classList.add('hidden');
+
+            openModal('genOilParamsModal');
+            setTimeout(() => document.getElementById('genOilLimitInput').focus(), 50);
+        }
+
+        function setGenOilPreset(hoursVal) {
+            const limitInput = document.getElementById('genOilLimitInput');
+            limitInput.value = hoursVal;
+            updateGenOilWarnPreview();
+        }
+
+        function updateGenOilWarnPreview() {
+            const limitVal = parseFloat(document.getElementById('genOilLimitInput').value);
+            if (limitVal > 0) {
+                document.getElementById('genOilWarnInput').value = Number((limitVal * 0.8).toFixed(1));
+            }
+        }
+
+        async function confirmGenOilParams(event) {
+            event.preventDefault();
+            if (!selectedLocationId || !generatorsMap[selectedLocationId]) return;
+
+            const limitHours = parseFloat(document.getElementById('genOilLimitInput').value);
+            let warnHours = parseFloat(document.getElementById('genOilWarnInput').value);
+
+            if (!(limitHours >= 1)) {
+                showToast("Вкажіть коректний інтервал (мінімум 1 год).", "error");
+                return;
+            }
+            if (!(warnHours > 0) || warnHours >= limitHours) {
+                warnHours = Number((limitHours * 0.8).toFixed(1));
+            }
+
+            const pinVal = document.getElementById('genOilParamsPinInput').value.trim();
+            if (pinVal !== DELETE_PIN_CODE) {
+                document.getElementById('genOilParamsPinError').classList.remove('hidden');
+                document.getElementById('genOilParamsPinInput').focus();
+                return;
+            }
+
+            const btn = document.getElementById('confirmGenOilParamsBtn');
+            btn.disabled = true;
+
+            try {
+                const res = await fetch(`${DB_BASE_URL}/generators/${selectedLocationId}.json`, {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        oilLimitHours: limitHours,
+                        oilWarnHours: warnHours
+                    })
+                });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+                generatorsMap[selectedLocationId].oilLimitHours = limitHours;
+                generatorsMap[selectedLocationId].oilWarnHours = warnHours;
+
+                closeModal('genOilParamsModal');
+                renderGeneratorUI();
+                renderHomeSummaryBadges();
+                showToast(`Регламент для «${generatorsMap[selectedLocationId].name}» оновлено: ${limitHours.toFixed(1)} год.`, "success");
+            } catch (err) {
+                console.error(err);
+                showToast("Не вдалося зберегти регламент генератора.", "error");
+            } finally {
+                btn.disabled = false;
+            }
+        }
 
         // =========================================================
         // ЕКСПОРТ ЗВІТУ В EXCEL (.XLSX) ПІД ПАРОЛЕМ 1104
@@ -1430,19 +1612,21 @@
 
                 const genSummaryRows = sortedGenIds.map(locId => {
                     const loc = generatorsMap[locId];
+                    const specs = getGenOilSpecs(loc);
                     const liveAdd = (loc.activeSession && loc.activeSession.startedAt)
                         ? Math.max(0, Date.now() - loc.activeSession.startedAt) / 3600000
                         : 0;
                     const totalH = Number(((loc.accumulatedHours || 0) + liveAdd).toFixed(2));
-                    const remainH = Number(Math.max(0, OIL_LIMIT_HOURS - totalH).toFixed(2));
+                    const remainH = Number(Math.max(0, specs.limitHours - totalH).toFixed(2));
 
                     return {
                         "Група": getGenLocationGroup(loc) === 'kyiv' ? 'Київ' : 'Решта',
                         "Локація": loc.name || '—',
                         "Поточний стан": loc.activeSession ? 'ПРАЦЮЄ ЗАРАЗ' : 'Вимкнений',
                         "Напрацьовано після заміни масла (год)": totalH,
+                        "Інтервал заміни масла (год)": specs.limitHours,
                         "Залишилось до заміни масла (год)": remainH,
-                        "Статус ТО": totalH >= OIL_LIMIT_HOURS ? '🚨 ПОТРІБНА ЗАМІНА МАСЛА' : (totalH >= 16 ? '⚠️ Скоро заміна' : 'Норма')
+                        "Статус ТО": totalH >= specs.limitHours ? '🚨 ПОТРІБНА ЗАМІНА МАСЛА' : (totalH >= specs.warnHours ? '⚠️ Скоро заміна' : 'Норма')
                     };
                 });
 
@@ -1519,7 +1703,7 @@
                 if (genSummaryRows.length > 0) {
                     const wsGenSummary = XLSX.utils.json_to_sheet(genSummaryRows);
                     wsGenSummary['!cols'] = [
-                        { wch: 10 }, { wch: 24 }, { wch: 16 }, { wch: 32 }, { wch: 30 }, { wch: 26 }
+                        { wch: 10 }, { wch: 24 }, { wch: 16 }, { wch: 32 }, { wch: 26 }, { wch: 30 }, { wch: 26 }
                     ];
                     XLSX.utils.book_append_sheet(wb, wsGenSummary, "Генератори (Стан)");
                 }
@@ -1727,10 +1911,10 @@
 
         async function seedInitialGeneratorLocations() {
             const initialData = {
-                vyshneve: { name: "Вишневе", group: "other", accumulatedHours: 0, activeSession: null, createdAt: Date.now() },
-                l_parus: { name: "Ль Парус", group: "other", accumulatedHours: 0, activeSession: null, createdAt: Date.now() + 10 },
-                vosmynig: { name: "Восьминіг", group: "other", accumulatedHours: 0, activeSession: null, createdAt: Date.now() + 20 },
-                drahomanova: { name: "Драгоманова", group: "kyiv", accumulatedHours: 0, activeSession: null, createdAt: Date.now() + 30 }
+                vyshneve: { name: "Вишневе", group: "other", accumulatedHours: 0, oilLimitHours: DEFAULT_OIL_LIMIT_HOURS, activeSession: null, createdAt: Date.now() },
+                l_parus: { name: "Ль Парус", group: "other", accumulatedHours: 0, oilLimitHours: DEFAULT_OIL_LIMIT_HOURS, activeSession: null, createdAt: Date.now() + 10 },
+                vosmynig: { name: "Восьминіг", group: "other", accumulatedHours: 0, oilLimitHours: DEFAULT_OIL_LIMIT_HOURS, activeSession: null, createdAt: Date.now() + 20 },
+                drahomanova: { name: "Драгоманова", group: "kyiv", accumulatedHours: 0, oilLimitHours: DEFAULT_OIL_LIMIT_HOURS, activeSession: null, createdAt: Date.now() + 30 }
             };
             await fetch(`${DB_BASE_URL}/generators.json`, {
                 method: 'PUT',
@@ -1815,10 +1999,11 @@
             let criticalGens = 0;
             Object.values(generatorsMap).forEach(loc => {
                 if (loc.activeSession) activeGens++;
+                const specs = getGenOilSpecs(loc);
                 const liveAdd = (loc.activeSession && loc.activeSession.startedAt)
                     ? Math.max(0, Date.now() - loc.activeSession.startedAt) / 3600000
                     : 0;
-                if ((loc.accumulatedHours || 0) + liveAdd >= OIL_LIMIT_HOURS) criticalGens++;
+                if ((loc.accumulatedHours || 0) + liveAdd >= specs.limitHours) criticalGens++;
             });
 
             let genBadgesHtml = '';
@@ -3024,6 +3209,10 @@
 
         function updateLiveTimerAndProgress(loc) {
             const now = Date.now();
+            const specs = getGenOilSpecs(loc);
+            const limitHours = specs.limitHours;
+            const warnHours = specs.warnHours;
+
             let activeElapsedMs = 0;
 
             if (loc.activeSession && loc.activeSession.startedAt) {
@@ -3036,6 +3225,7 @@
             const totalCurrentHours = savedHours + liveSessionHours;
 
             document.getElementById('totalHoursBig').textContent = totalCurrentHours.toFixed(1);
+            document.getElementById('oilLimitLabel').textContent = limitHours.toFixed(1);
 
             const totalMinutes = Math.floor(totalCurrentHours * 60);
             const hPart = Math.floor(totalMinutes / 60);
@@ -3043,7 +3233,7 @@
             document.getElementById('exactDurationBreakdown').textContent =
                 `Точний час: ${hPart} год ${String(mPart).padStart(2, '0')} хв` + (loc.activeSession ? ' (йде відлік...)' : '');
 
-            const pct = Math.min(100, (totalCurrentHours / OIL_LIMIT_HOURS) * 100);
+            const pct = Math.min(100, (totalCurrentHours / limitHours) * 100);
             const bar = document.getElementById('oilProgressBar');
             const statusLabel = document.getElementById('progressStatusLabel');
             const remLabel = document.getElementById('remainingHoursLabel');
@@ -3053,19 +3243,19 @@
 
             bar.style.width = `${pct}%`;
 
-            if (totalCurrentHours >= OIL_LIMIT_HOURS) {
+            if (totalCurrentHours >= limitHours) {
                 bar.className = "progress-fill h-full rounded-full bg-red-600";
                 statusLabel.className = "text-red-600 font-black animate-pulse";
                 statusLabel.textContent = "🚨 КРИТИЧНО! ПОТРІБНА ЗАМІНА МАСЛА";
                 remLabel.className = "text-red-700 font-extrabold";
-                remLabel.textContent = `Переліміт +${(totalCurrentHours - OIL_LIMIT_HOURS).toFixed(1)} год`;
+                remLabel.textContent = `Переліміт +${(totalCurrentHours - limitHours).toFixed(1)} год`;
 
                 alertBox.className = "rounded-2xl p-4 space-y-2 bg-red-600 text-white shadow-lg shadow-red-600/20";
-                alertTitle.textContent = "УВАГА! Досягнуто ліміт 20 годин! Терміново замініть масло!";
+                alertTitle.textContent = `УВАГА! Досягнуто ліміт ${limitHours.toFixed(1)} годин! Терміново замініть масло!`;
                 alertDesc.textContent = "Подальша робота без заміни масла може вивести генератор з ладу. Після заміни натисніть «🛢️ Заміна масла виконана».";
                 alertBox.classList.remove('hidden');
-            } else if (totalCurrentHours >= 16.0) {
-                const left = OIL_LIMIT_HOURS - totalCurrentHours;
+            } else if (totalCurrentHours >= warnHours) {
+                const left = limitHours - totalCurrentHours;
                 bar.className = "progress-fill h-full rounded-full bg-amber-500";
                 statusLabel.className = "text-amber-700 font-extrabold";
                 statusLabel.textContent = "⚠️ Скоро заміна масла";
@@ -3074,10 +3264,10 @@
 
                 alertBox.className = "rounded-2xl p-4 space-y-1 bg-amber-50 border border-amber-300 text-amber-950";
                 alertTitle.textContent = "Скоро заміна масла";
-                alertDesc.textContent = `До позначки 20.0 год залишилось ${left.toFixed(1)} год. Перевірте наявність нового масла на локації.`;
+                alertDesc.textContent = `До позначки ${limitHours.toFixed(1)} год залишилось ${left.toFixed(1)} год. Перевірте наявність нового масла на локації.`;
                 alertBox.classList.remove('hidden');
             } else {
-                const left = OIL_LIMIT_HOURS - totalCurrentHours;
+                const left = limitHours - totalCurrentHours;
                 bar.className = "progress-fill h-full rounded-full bg-emerald-500";
                 statusLabel.className = "text-emerald-700 font-bold";
                 statusLabel.textContent = "Норма";
@@ -3094,12 +3284,13 @@
             const ids = getSortedLocationIds(selectedGenGroup);
             ids.forEach(id => {
                 const loc = generatorsMap[id];
+                const specs = getGenOilSpecs(loc);
                 const isSelected = id === selectedLocationId;
                 const liveAdd = (loc.activeSession && loc.activeSession.startedAt)
                     ? Math.max(0, Date.now() - loc.activeSession.startedAt) / 3600000
                     : 0;
                 const totalH = (loc.accumulatedHours || 0) + liveAdd;
-                const isCritical = totalH >= OIL_LIMIT_HOURS;
+                const isCritical = totalH >= specs.limitHours;
 
                 const btn = document.createElement('button');
                 btn.type = 'button';
@@ -3283,6 +3474,10 @@
             if (currentName) {
                 document.getElementById('oilChangerName').value = currentName;
             }
+            const loc = selectedLocationId ? generatorsMap[selectedLocationId] : null;
+            const specs = getGenOilSpecs(loc);
+            document.getElementById('oilChangeModalDesc').innerHTML =
+                `Лічильник мотогодин для цієї локації буде <strong>обнулено (0.0 / ${specs.limitHours.toFixed(1)} год)</strong>. Уся попередня історія запусків залишиться в журналі.`;
             openModal('oilChangeModal');
         }
 
@@ -3410,6 +3605,7 @@
         function openAddLocationModal() {
             document.getElementById('newLocationGroup').value = selectedGenGroup;
             document.getElementById('newLocationName').value = '';
+            document.getElementById('newLocationOilLimit').value = DEFAULT_OIL_LIMIT_HOURS;
             openModal('addLocationModal');
         }
 
@@ -3417,6 +3613,8 @@
             event.preventDefault();
             const group = document.getElementById('newLocationGroup').value === 'other' ? 'other' : 'kyiv';
             const name = document.getElementById('newLocationName').value.trim();
+            const rawOilLimit = parseFloat(document.getElementById('newLocationOilLimit').value);
+            const oilLimitHours = rawOilLimit >= 1 ? rawOilLimit : DEFAULT_OIL_LIMIT_HOURS;
             if (!name) return;
 
             const btn = document.getElementById('confirmLocationBtn');
@@ -3427,6 +3625,8 @@
                     name,
                     group,
                     accumulatedHours: 0,
+                    oilLimitHours,
+                    oilWarnHours: Number((oilLimitHours * 0.8).toFixed(1)),
                     activeSession: null,
                     createdAt: Date.now()
                 };
