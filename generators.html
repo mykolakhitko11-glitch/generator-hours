@@ -65,7 +65,7 @@
             <section class="space-y-3">
                 <div class="flex items-center justify-end px-1">
                     <button type="button" onclick="openAddLocationModal()" class="text-xs font-bold text-blue-600 hover:text-blue-700 flex items-center gap-1 py-1 px-2.5 rounded-lg hover:bg-blue-50 transition cursor-pointer">
-                        <i data-lucide="plus" class="w-3.5 h-3.5"></i> + Локація
+                        <i data-lucide="plus" class="w-3.5 h-3.5"></i> Локація
                     </button>
                 </div>
 
@@ -157,7 +157,7 @@
             <section class="relative bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-slate-200 space-y-4">
                 <button type="button" onclick="openGenOilParamsModal()"
                     class="absolute top-4 right-4 p-2 rounded-xl bg-slate-100 hover:bg-amber-100 text-slate-600 hover:text-amber-900 border border-slate-200 hover:border-amber-300 transition cursor-pointer"
-                    title="Змінити інтервал заміни масла (потрібен пароль 1104)">
+                    title="Змінити інтервал заміни масла">
                     <i data-lucide="settings" class="w-4 h-4"></i>
                 </button>
 
@@ -186,6 +186,17 @@
                     </div>
                     <div class="w-full h-5 bg-slate-100 rounded-full overflow-hidden p-1 border border-slate-200">
                         <div id="oilProgressBar" class="progress-fill h-full rounded-full bg-emerald-500" style="width: 0%"></div>
+                    </div>
+                </div>
+
+                <!-- ТАБЛО ЗАГАЛЬНОГО ПРОБІГУ (НЕ ОБНУЛЯЄТЬСЯ) -->
+                <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-2 text-xs font-extrabold text-slate-600 uppercase tracking-wider">
+                        <i data-lucide="gauge" class="w-4 h-4 text-slate-400"></i>
+                        <span>Загальний пробіг</span>
+                    </div>
+                    <div class="px-3.5 py-1.5 rounded-xl bg-slate-900 text-amber-400 text-sm sm:text-base font-black tabular-nums shadow-xs">
+                        <span id="lifetimeHoursBig">0.0</span> <span class="text-xs font-bold text-slate-300">год</span>
                     </div>
                 </div>
 
@@ -219,7 +230,7 @@
         </span>
     </footer>
 
-    <!-- МОДАЛЬНЕ ВІКНО: Параметри регламенту генератора (PIN 1104) -->
+    <!-- МОДАЛЬНЕ ВІКНО: Параметри регламенту генератора -->
     <div id="genOilParamsModal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
         <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl space-y-4">
             <div class="flex items-center justify-between border-b border-slate-100 pb-3">
@@ -386,7 +397,7 @@
         </div>
     </div>
 
-    <!-- МОДАЛЬНЕ ВІКНО: Редагувати локацію (PIN 1104) -->
+    <!-- МОДАЛЬНЕ ВІКНО: Редагувати локацію -->
     <div id="editLocationNameModal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
         <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl space-y-4">
             <div class="flex items-center justify-between border-b border-slate-100 pb-3">
@@ -426,7 +437,7 @@
         </div>
     </div>
 
-    <!-- МОДАЛЬНЕ ВІКНО: Видалення локації (PIN 1104) -->
+    <!-- МОДАЛЬНЕ ВІКНО: Видалення локації -->
     <div id="deleteLocationModal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
         <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl space-y-4">
             <h3 class="font-extrabold text-base text-slate-900">Видалити цю локацію?</h3>
@@ -451,6 +462,18 @@
         let selectedLocationId = localStorage.getItem('gen_selected_location') || null;
         let isFetching = false;
         let pendingDeleteLogId = null;
+
+        function calcLifetimeHoursFromLogs(loc) {
+            if (loc && typeof loc.totalLifetimeHours === 'number') {
+                return loc.totalLifetimeHours;
+            }
+            return Object.values((loc && loc.logs) || {}).reduce((sum, item) => {
+                if (item.type === 'run' || item.type === 'manual') {
+                    return sum + (item.durationHours || 0);
+                }
+                return sum;
+            }, 0);
+        }
 
         window.onload = async function () {
             const savedName = localStorage.getItem('gen_teacher_name') || '';
@@ -611,9 +634,13 @@
                 activeElapsedMs = Math.max(0, Date.now() - loc.activeSession.startedAt);
                 document.getElementById('liveStopwatch').textContent = formatHMS(activeElapsedMs);
             }
-            const totalCurrentHours = (typeof loc.accumulatedHours === 'number' ? loc.accumulatedHours : 0) + activeElapsedMs / 3600000;
+            const liveHours = activeElapsedMs / 3600000;
+            const totalCurrentHours = (typeof loc.accumulatedHours === 'number' ? loc.accumulatedHours : 0) + liveHours;
             document.getElementById('totalHoursBig').textContent = totalCurrentHours.toFixed(1);
             document.getElementById('oilLimitLabel').textContent = specs.limitHours.toFixed(1);
+
+            const totalLifetimeHours = calcLifetimeHoursFromLogs(loc) + liveHours;
+            document.getElementById('lifetimeHoursBig').textContent = totalLifetimeHours.toFixed(1);
 
             const pct = Math.min(100, (totalCurrentHours / specs.limitHours) * 100);
             const bar = document.getElementById('oilProgressBar');
@@ -695,9 +722,10 @@
             const now = Date.now();
             const addedHours = Number((Math.max(0, now - fresh.activeSession.startedAt) / 3600000).toFixed(3));
             const newTotal = Number(((fresh.accumulatedHours || 0) + addedHours).toFixed(3));
+            const newLifetime = Number((calcLifetimeHoursFromLogs(fresh) + addedHours).toFixed(3));
             const userLabel = fresh.activeSession.startedBy === name ? name : `${fresh.activeSession.startedBy} → зупинив ${name}`;
             await fbPost(`generators/${selectedLocationId}/logs`, { type: 'run', user: userLabel, durationHours: addedHours, startedAt: fresh.activeSession.startedAt, stoppedAt: now, totalAfter: newTotal, timestamp: now });
-            await fbPatch(`generators/${selectedLocationId}`, { accumulatedHours: newTotal, activeSession: null });
+            await fbPatch(`generators/${selectedLocationId}`, { accumulatedHours: newTotal, totalLifetimeHours: newLifetime, activeSession: null });
             showToast(`Зупинено! Додано ${formatDurationShort(addedHours)}.`, "success");
             await syncGenerators(false);
         }
@@ -728,7 +756,7 @@
         function openOilChangeModal() {
             document.getElementById('oilChangerName').value = document.getElementById('teacherNameInput').value.trim();
             const specs = getGenOilSpecs(generatorsMap[selectedLocationId]);
-            document.getElementById('oilChangeModalDesc').innerHTML = `Лічильник буде <strong>обнулено (0.0 / ${specs.limitHours.toFixed(1)} год)</strong>.`;
+            document.getElementById('oilChangeModalDesc').innerHTML = `Лічильник буде <strong>обнулено (0.0 / ${specs.limitHours.toFixed(1)} год)</strong>. Загальний пробіг генератора збережеться.`;
             openModal('oilChangeModal');
         }
         async function confirmOilChange(e) {
@@ -755,8 +783,9 @@
             if (added <= 0) return;
             const fresh = await fbGet(`generators/${selectedLocationId}`);
             const newTotal = Number(((fresh.accumulatedHours || 0) + added).toFixed(3));
+            const newLifetime = Number((calcLifetimeHoursFromLogs(fresh) + added).toFixed(3));
             await fbPost(`generators/${selectedLocationId}/logs`, { type: 'manual', user: document.getElementById('manualTeacherName').value.trim(), durationHours: added, totalAfter: newTotal, note: document.getElementById('manualNote').value.trim() || 'Ручне додавання', timestamp: Date.now() });
-            await fbPatch(`generators/${selectedLocationId}`, { accumulatedHours: newTotal });
+            await fbPatch(`generators/${selectedLocationId}`, { accumulatedHours: newTotal, totalLifetimeHours: newLifetime });
             closeModal('manualAddModal');
             showToast(`Додано +${formatDurationShort(added)}.`, "success");
             await syncGenerators(false);
@@ -768,7 +797,7 @@
             const group = document.getElementById('newLocationGroup').value;
             const name = document.getElementById('newLocationName').value.trim();
             const oilLimitHours = parseFloat(document.getElementById('newLocationOilLimit').value) || 20;
-            const created = await fbPost('generators', { name, group, accumulatedHours: 0, oilLimitHours, oilWarnHours: Number((oilLimitHours * 0.8).toFixed(1)), activeSession: null, createdAt: Date.now() });
+            const created = await fbPost('generators', { name, group, accumulatedHours: 0, totalLifetimeHours: 0, oilLimitHours, oilWarnHours: Number((oilLimitHours * 0.8).toFixed(1)), activeSession: null, createdAt: Date.now() });
             selectedGenGroup = group; localStorage.setItem('gen_selected_group', group);
             if (created && created.name) { selectedLocationId = created.name; localStorage.setItem('gen_selected_location', created.name); }
             closeModal('addLocationModal');
@@ -801,7 +830,11 @@
             const log = loc.logs ? loc.logs[pendingDeleteLogId] : null;
             await fbDelete(`generators/${selectedLocationId}/logs/${pendingDeleteLogId}`);
             if (log && (log.type === 'run' || log.type === 'manual')) {
-                await fbPatch(`generators/${selectedLocationId}`, { accumulatedHours: Math.max(0, Number(((loc.accumulatedHours || 0) - (log.durationHours || 0)).toFixed(3))) });
+                const prevLifetime = calcLifetimeHoursFromLogs(loc);
+                await fbPatch(`generators/${selectedLocationId}`, {
+                    accumulatedHours: Math.max(0, Number(((loc.accumulatedHours || 0) - (log.durationHours || 0)).toFixed(3))),
+                    totalLifetimeHours: Math.max(0, Number((prevLifetime - (log.durationHours || 0)).toFixed(3)))
+                });
             }
             closeModal('deleteLogModal');
             showToast("Запис видалено.", "success");
