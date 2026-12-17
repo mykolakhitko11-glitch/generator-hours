@@ -416,7 +416,7 @@
                 <div class="flex items-center justify-between border-b border-slate-100 pb-3">
                     <div class="flex items-center gap-2">
                         <i data-lucide="history" class="w-5 h-5 text-slate-500"></i>
-                        <h3 class="font-extrabold text-base text-slate-900">Історія роботи генератора</h3>
+                        <h3 class="font-extrabold text-base text-slate-900">Історія</h3>
                     </div>
                     <span id="historyCountBadge" class="text-xs font-bold bg-slate-100 text-slate-600 px-2.5 py-1 rounded-lg">0 записів</span>
                 </div>
@@ -2276,7 +2276,7 @@
 
                     <div class="space-y-1.5">
                         <div class="flex items-center justify-between text-[11px] font-bold ${isFull ? 'text-red-800' : 'text-slate-500'}">
-                            <span>Відмітки заправок (натисніть, щоб поставити галочку):</span>
+                            <span>Відмітки к-сть заправок :</span>
                             <span>${checkedCount} з ${MAX_CYLINDER_FILLS}</span>
                         </div>
                         <div class="grid grid-cols-8 gap-1 sm:gap-2">
@@ -2288,7 +2288,7 @@
                         <button type="button" onclick="openRefillCalcModal('${cyl.id}')"
                             class="w-full py-3 px-4 rounded-2xl bg-blue-50 hover:bg-blue-600 text-blue-700 hover:text-white border border-blue-200 hover:border-blue-600 font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 transition active:scale-[0.99] cursor-pointer">
                             <i data-lucide="calculator" class="w-4 h-4 stroke-[2.5]"></i>
-                            <span>Розрахувати, на скільки літрів заправити балон</span>
+                            <span>На скільки л. заправити балон</span>
                         </button>
                     </div>
                 `;
