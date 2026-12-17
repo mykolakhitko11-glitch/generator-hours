@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="ТехОблік">
+    <meta name="theme-color" content="#f1f5f9">
+    <title>Обслуговування генератора — ТехОблік</title>
+    <link id="appleTouchIconLink" rel="apple-touch-icon" sizes="180x180" href="">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Jura:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body, button, input, select, textarea { font-family: 'Jura', sans-serif; }
+        body { background-color: #f1f5f9; color: #0f172a; -webkit-tap-highlight-color: transparent; }
+        .tabular-nums { font-variant-numeric: tabular-nums; }
+        .progress-fill { transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.4s ease; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col pb-6">
+
+    <!-- Верхня панель -->
+    <header class="bg-transparent text-slate-900 pt-3">
+        <div class="max-w-2xl mx-auto px-4 py-2 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <a href="index.html" class="shrink-0 bg-white hover:bg-slate-100 active:bg-slate-200 text-slate-700 p-2 rounded-xl border border-slate-200 shadow-xs transition" title="На головну">
+                    <i data-lucide="arrow-left" class="w-5 h-5"></i>
+                </a>
+                <div class="bg-amber-500 text-slate-950 p-2 rounded-xl shadow-xs shrink-0">
+                    <i data-lucide="zap" class="w-5 h-5 stroke-[2.5]"></i>
+                </div>
+                <div class="min-w-0">
+                    <h1 class="font-extrabold text-base sm:text-lg text-slate-900 leading-tight truncate">Обслуговування генератора</h1>
+                    <div id="syncIndicator" class="flex items-center gap-1.5 text-[11px] text-slate-500 font-bold mt-0.5">
+                        <span id="syncDot" class="w-2 h-2 rounded-full bg-amber-500 animate-pulse shrink-0"></span>
+                        <span id="syncText" class="truncate">Підключення до бази...</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <div id="toastContainer" class="fixed bottom-4 right-4 left-4 sm:left-auto sm:w-96 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <main class="max-w-2xl w-full mx-auto px-4 pt-4 flex-1 space-y-5">
+
+        <div id="loadingBanner" class="bg-white rounded-3xl p-8 shadow-sm border border-slate-200 flex flex-col items-center justify-center text-center space-y-3">
+            <div class="w-9 h-9 border-4 border-amber-500 border-t-transparent rounded-full animate-spin"></div>
+            <p class="text-sm font-semibold text-slate-600">Завантаження даних з бази...</p>
+        </div>
+
+        <div id="firebaseErrorBanner" class="hidden bg-red-50 border-2 border-red-300 rounded-3xl p-5 space-y-2 text-red-950">
+            <div class="flex items-center gap-2 font-black text-sm text-red-700">
+                <i data-lucide="wifi-off" class="w-5 h-5 shrink-0"></i>
+                <span>Помилка зв'язку з базою даних Firebase</span>
+            </div>
+            <p id="firebaseErrorDetails" class="text-xs leading-relaxed text-red-900"></p>
+        </div>
+
+        <div id="generatorView" class="hidden space-y-5">
+            <section class="space-y-3">
+                <div class="flex items-center justify-end px-1">
+                    <button type="button" onclick="openAddLocationModal()" class="text-xs font-bold text-blue-600 hover:text-blue-700 flex items-center gap-1 py-1 px-2.5 rounded-lg hover:bg-blue-50 transition cursor-pointer">
+                        <i data-lucide="plus" class="w-3.5 h-3.5"></i> + Локація
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2 p-1 bg-slate-200/80 rounded-2xl">
+                    <button type="button" id="genGroupBtnKyiv" onclick="switchGenGroup('kyiv')"
+                        class="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-extrabold transition cursor-pointer bg-white text-slate-900 shadow-xs">
+                        <span>Київ</span>
+                        <span id="genGroupCountKyiv" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">0</span>
+                    </button>
+                    <button type="button" id="genGroupBtnOther" onclick="switchGenGroup('other')"
+                        class="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer text-slate-600 hover:text-slate-900">
+                        <span>Решта</span>
+                        <span id="genGroupCountOther" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-300/70 text-slate-700">0</span>
+                    </button>
+                </div>
+
+                <div id="locationTabs" class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2"></div>
+            </section>
+
+            <section class="bg-white rounded-3xl p-4 sm:p-5 shadow-sm border border-slate-200 space-y-2">
+                <label for="teacherNameInput" class="flex items-center justify-between text-xs font-bold text-slate-700">
+                    <span>Ваше ім'я та по батькові <span class="text-red-500">*</span></span>
+                    <span id="savedNameBadge" class="hidden text-[11px] font-semibold text-emerald-600">✓ Збережено</span>
+                </label>
+                <div class="relative">
+                    <i data-lucide="user" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5"></i>
+                    <input type="text" id="teacherNameInput" oninput="handleTeacherNameChange(this.value)" placeholder="Наприклад: Микола Миколайович"
+                        class="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-300 rounded-2xl text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900 focus:bg-white transition">
+                </div>
+            </section>
+
+            <!-- КАРТКА КЕРУВАННЯ ГЕНЕРАТОРОМ -->
+            <section id="controlCard" class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border-2 border-slate-200 space-y-4 transition-colors">
+                <div class="text-center space-y-1.5">
+                    <h2 id="currentLocationTitle" class="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight break-words">—</h2>
+                    <div id="liveStateBadge" class="hidden inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-100 text-emerald-800">
+                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-600 animate-ping"></span>
+                        <span>ПРАЦЮЄ ЗАРАЗ</span>
+                    </div>
+                </div>
+
+                <div id="stoppedPanel">
+                    <button type="button" onclick="askConfirmStartGenerator()" id="startBtn"
+                        class="w-full bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-black text-base sm:text-lg py-4 px-6 rounded-2xl shadow-lg shadow-emerald-600/20 flex items-center justify-center gap-3 transition cursor-pointer">
+                        <i data-lucide="play" class="w-6 h-6 fill-current"></i>
+                        <span>ЗАПУСТИТИ ГЕНЕРАТОР</span>
+                    </button>
+                </div>
+
+                <div id="runningPanel" class="hidden space-y-4">
+                    <div class="bg-slate-900 text-white rounded-2xl p-5 text-center space-y-2 shadow-inner relative overflow-hidden">
+                        <div class="text-[11px] font-bold uppercase tracking-widest text-emerald-400 flex items-center justify-center gap-1.5">
+                            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+                            <span>Поточна сесія роботи</span>
+                        </div>
+                        <div id="liveStopwatch" class="text-4xl sm:text-5xl font-black tracking-wider tabular-nums text-white py-1">00:00:00</div>
+                        <p id="runningMetaText" class="text-xs text-slate-300 font-medium">Запустив: — о —</p>
+                    </div>
+
+                    <button type="button" onclick="stopGenerator()" id="stopBtn"
+                        class="w-full bg-red-600 hover:bg-red-700 active:scale-[0.99] text-white font-black text-base sm:text-lg py-4 px-6 rounded-2xl shadow-lg shadow-red-600/25 flex items-center justify-center gap-3 transition cursor-pointer">
+                        <i data-lucide="square" class="w-6 h-6 fill-current"></i>
+                        <span>ЗУПИНИТИ ГЕНЕРАТОР</span>
+                    </button>
+                </div>
+
+                <div id="cardBottomActions" class="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-center gap-2">
+                    <button type="button" onclick="openManualAddModal()"
+                        class="inline-flex items-center gap-1.5 bg-slate-100 hover:bg-slate-200 active:scale-[0.98] text-slate-800 text-xs font-extrabold px-3.5 py-2 rounded-xl border border-slate-200 transition cursor-pointer">
+                        <i data-lucide="clock-4" class="w-4 h-4 text-amber-600"></i>
+                        <span>+ Додати вручну</span>
+                    </button>
+
+                    <button type="button" onclick="openEditLocationNameModal()"
+                        class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold text-slate-600 hover:text-blue-600 bg-slate-100 hover:bg-blue-50 border border-slate-200 transition cursor-pointer">
+                        <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                        <span>Редагувати</span>
+                    </button>
+
+                    <button type="button" onclick="askDeleteLocation()"
+                        class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold text-red-600 bg-red-50 hover:bg-red-100 border border-red-200 transition cursor-pointer">
+                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                        <span>Видалити</span>
+                    </button>
+                </div>
+            </section>
+
+            <!-- ЛІЧИЛЬНИК ГОДИН ТА ІНТЕРВАЛ ЗАМІНИ МАСЛА -->
+            <section class="relative bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-slate-200 space-y-4">
+                <button type="button" onclick="openGenOilParamsModal()"
+                    class="absolute top-4 right-4 p-2 rounded-xl bg-slate-100 hover:bg-amber-100 text-slate-600 hover:text-amber-900 border border-slate-200 hover:border-amber-300 transition cursor-pointer"
+                    title="Змінити інтервал заміни масла (потрібен пароль 1104)">
+                    <i data-lucide="settings" class="w-4 h-4"></i>
+                </button>
+
+                <div class="text-center space-y-2 pt-1">
+                    <div class="text-xs sm:text-sm font-black uppercase tracking-wider text-slate-500 px-8">
+                        НАПРАЦЬОВАНО ПІСЛЯ ЗАМІНИ МАСЛА
+                    </div>
+
+                    <div class="flex items-baseline justify-center gap-2 py-1">
+                        <span id="totalHoursBig" class="text-4xl sm:text-5xl font-black text-slate-900 tabular-nums">0.0</span>
+                        <span class="text-lg font-bold text-slate-400">/ <span id="oilLimitLabel">20.0</span> год</span>
+                    </div>
+
+                    <div class="pt-1">
+                        <button type="button" onclick="openOilChangeModal()"
+                            class="inline-flex items-center gap-2 bg-slate-900 hover:bg-slate-800 active:scale-[0.98] text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-sm transition cursor-pointer">
+                            <span>🛢️ Заміна масла виконана</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="space-y-2">
+                    <div class="flex items-center justify-between text-xs font-bold">
+                        <span id="progressStatusLabel" class="text-emerald-700">Норма</span>
+                        <span id="remainingHoursLabel" class="text-slate-600">Залишилось 20.0 год</span>
+                    </div>
+                    <div class="w-full h-5 bg-slate-100 rounded-full overflow-hidden p-1 border border-slate-200">
+                        <div id="oilProgressBar" class="progress-fill h-full rounded-full bg-emerald-500" style="width: 0%"></div>
+                    </div>
+                </div>
+
+                <div id="oilAlertBox" class="hidden rounded-2xl p-4 space-y-3 transition-all">
+                    <div class="flex items-start gap-3">
+                        <i id="oilAlertIcon" data-lucide="alert-triangle" class="w-6 h-6 shrink-0 mt-0.5"></i>
+                        <div class="space-y-1 flex-1">
+                            <h4 id="oilAlertTitle" class="text-sm font-black"></h4>
+                            <p id="oilAlertDesc" class="text-xs font-medium leading-relaxed"></p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-slate-200 space-y-4">
+                <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                    <div class="flex items-center gap-2">
+                        <i data-lucide="history" class="w-5 h-5 text-slate-500"></i>
+                        <h3 class="font-extrabold text-base text-slate-900">Історія</h3>
+                    </div>
+                    <span id="historyCountBadge" class="text-xs font-bold bg-slate-100 text-slate-600 px-2.5 py-1 rounded-lg">0 записів</span>
+                </div>
+                <div id="historyList" class="space-y-2.5"></div>
+            </section>
+        </div>
+    </main>
+
+    <footer class="max-w-2xl w-full mx-auto px-4 pt-6 pb-2 flex justify-center">
+        <span id="appVersionBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-200/80 text-slate-500 text-[11px] font-bold tracking-wider select-none">
+            ТехОблік • v17
+        </span>
+    </footer>
+
+    <!-- МОДАЛЬНЕ ВІКНО: Параметри регламенту генератора (PIN 1104) -->
+    <div id="genOilParamsModal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <div class="bg-amber-100 text-amber-800 p-2 rounded-xl shrink-0">
+                        <i data-lucide="settings" class="w-5 h-5"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <h3 class="font-extrabold text-base text-slate-900 truncate">Регламент заміни масла</h3>
+                        <p id="genOilParamsSubtitle" class="text-[11px] font-semibold text-slate-400 truncate">—</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeModal('genOilParamsModal')" class="p-1.5 rounded-xl text-slate-400 hover:bg-slate-100 cursor-pointer">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form onsubmit="confirmGenOilParams(event)" class="space-y-3.5">
+                <div>
+                    <label for="genOilLimitInput" class="block text-xs font-bold text-slate-700 mb-1">Через скільки годин змінювати масло? <span class="text-red-500">*</span></label>
+                    <div class="relative">
+                        <input type="number" step="0.5" min="1" max="1000" id="genOilLimitInput" required oninput="updateGenOilWarnPreview()"
+                            class="w-full px-4 py-2.5 pr-12 bg-slate-50 border border-slate-300 rounded-xl text-base font-black text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500 tabular-nums">
+                        <span class="absolute right-4 top-2.5 text-xs font-extrabold text-slate-400">год</span>
+                    </div>
+                    <div class="flex flex-wrap gap-1.5 mt-2">
+                        <button type="button" onclick="setGenOilPreset(10)" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-amber-100 text-[11px] font-bold text-slate-700 cursor-pointer">10 год</button>
+                        <button type="button" onclick="setGenOilPreset(20)" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-amber-100 text-[11px] font-bold text-slate-700 cursor-pointer">20 год</button>
+                        <button type="button" onclick="setGenOilPreset(30)" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-amber-100 text-[11px] font-bold text-slate-700 cursor-pointer">30 год</button>
+                        <button type="button" onclick="setGenOilPreset(50)" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-amber-100 text-[11px] font-bold text-slate-700 cursor-pointer">50 год</button>
+                        <button type="button" onclick="setGenOilPreset(100)" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-amber-100 text-[11px] font-bold text-slate-700 cursor-pointer">100 год</button>
+                    </div>
+                </div>
+                <div>
+                    <label for="genOilWarnInput" class="block text-xs font-bold text-slate-700 mb-1">Жовте попередження «Скоро заміна» з (год)</label>
+                    <input type="number" step="0.5" min="0.5" max="999" id="genOilWarnInput" required
+                        class="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500 tabular-nums">
+                </div>
+                <div>
+                    <label for="genOilParamsPinInput" class="block text-xs font-bold text-slate-700 mb-1">Пароль підтвердження <span class="text-red-500">*</span></label>
+                    <input type="password" id="genOilParamsPinInput" inputmode="numeric" maxlength="10" placeholder="••••"
+                        oninput="document.getElementById('genOilParamsPinError').classList.add('hidden')"
+                        class="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-center text-base font-black tracking-widest focus:outline-none focus:ring-2 focus:ring-amber-500">
+                    <p id="genOilParamsPinError" class="hidden text-xs font-bold text-red-600 mt-1">Невірний пароль!</p>
+                </div>
+                <div class="flex gap-2.5 pt-1">
+                    <button type="button" onclick="closeModal('genOilParamsModal')" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm py-2.5 rounded-xl cursor-pointer">Скасувати</button>
+                    <button type="submit" id="confirmGenOilParamsBtn" class="flex-1 bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm py-2.5 rounded-xl shadow-sm cursor-pointer">Зберегти</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- МОДАЛЬНЕ ВІКНО: Підтвердження запуску -->
+    <div id="confirmStartGenModal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl space-y-4">
+            <div class="flex items-center gap-3 text-emerald-700">
+                <div class="bg-emerald-100 p-2.5 rounded-xl"><i data-lucide="zap" class="w-5 h-5"></i></div>
+                <h3 class="font-extrabold text-base text-slate-900">Чи дійсно ви хочете запустити генератор?</h3>
+            </div>
+            <p id="confirmStartGenDesc" class="text-xs text-slate-600 leading-relaxed">Розпочнеться відлік мотогодин.</p>
+            <div class="flex gap-2.5 pt-1">
+                <button type="button" onclick="closeModal('confirmStartGenModal')" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm py-3 rounded-xl cursor-pointer">Ні</button>
+                <button type="button" onclick="confirmAndStartGenerator()" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm py-3 rounded-xl shadow-sm cursor-pointer">Так, запустити</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- МОДАЛЬНЕ ВІКНО: Заміна масла виконана -->
+    <div id="oilChangeModal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <h3 class="font-extrabold text-base text-slate-900">🛢️ Підтвердження заміни масла</h3>
+                <button type="button" onclick="closeModal('oilChangeModal')" class="p-1.5 rounded-xl text-slate-400 hover:bg-slate-100 cursor-pointer"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <p id="oilChangeModalDesc" class="text-xs text-slate-600 leading-relaxed"></p>
+            <form onsubmit="confirmOilChange(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5">Хто замінив масло? <span class="text-red-500">*</span></label>
+                    <input type="text" id="oilChangerName" required placeholder="Введіть ім'я"
+                        class="w-full px-4 py-3 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-amber-500">
+                </div>
+                <div class="flex gap-2.5 pt-1">
+                    <button type="button" onclick="closeModal('oilChangeModal')" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm py-3 rounded-xl cursor-pointer">Скасувати</button>
+                    <button type="submit" id="confirmOilBtn" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm py-3 rounded-xl shadow-sm cursor-pointer">Обнулити лічильник</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- МОДАЛЬНЕ ВІКНО: Ручне додавання часу -->
+    <div id="manualAddModal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <h3 class="font-extrabold text-base text-slate-900 flex items-center gap-2">
+                    <i data-lucide="clock-4" class="w-5 h-5 text-blue-600"></i>
+                    <span>Додати час вручну</span>
+                </h3>
+                <button type="button" onclick="closeModal('manualAddModal')" class="p-1.5 rounded-xl text-slate-400 hover:bg-slate-100 cursor-pointer"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <form onsubmit="submitManualHours(event)" class="space-y-3.5">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Хто працював? <span class="text-red-500">*</span></label>
+                    <input type="text" id="manualTeacherName" required placeholder="Ім'я та по батькові"
+                        class="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Годин</label>
+                        <input type="number" id="manualHours" min="0" max="24" value="1" required
+                            class="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-bold focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Хвилин</label>
+                        <input type="number" id="manualMinutes" min="0" max="59" value="30" required
+                            class="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-bold focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Коментар (необов'язково)</label>
+                    <input type="text" id="manualNote" placeholder="Напр.: Забули натиснути старт"
+                        class="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div class="flex gap-2.5 pt-2">
+                    <button type="button" onclick="closeModal('manualAddModal')" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm py-3 rounded-xl cursor-pointer">Скасувати</button>
+                    <button type="submit" id="submitManualBtn" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm py-3 rounded-xl shadow-sm cursor-pointer">Додати до пробігу</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- МОДАЛЬНЕ ВІКНО: Додати нову локацію -->
+    <div id="addLocationModal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <h3 class="font-extrabold text-base text-slate-900 flex items-center gap-2">
+                    <i data-lucide="map-pin-plus" class="w-5 h-5 text-blue-600"></i>
+                    <span>Додати локацію / генератор</span>
+                </h3>
+                <button type="button" onclick="closeModal('addLocationModal')" class="p-1.5 rounded-xl text-slate-400 hover:bg-slate-100 cursor-pointer"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <form onsubmit="confirmAddLocation(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5">Група локації</label>
+                    <select id="newLocationGroup" class="w-full px-4 py-3 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold">
+                        <option value="kyiv">Київ</option>
+                        <option value="other">Решта</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5">Назва локації <span class="text-red-500">*</span></label>
+                    <input type="text" id="newLocationName" required placeholder="Напр.: Позняки (Генератор 2)"
+                        class="w-full px-4 py-3 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5">Інтервал заміни масла (год)</label>
+                    <input type="number" step="0.5" min="1" max="1000" id="newLocationOilLimit" value="20" required
+                        class="w-full px-4 py-3 bg-slate-50 border border-slate-300 rounded-xl text-sm font-bold">
+                </div>
+                <div class="flex gap-2.5 pt-1">
+                    <button type="button" onclick="closeModal('addLocationModal')" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm py-3 rounded-xl cursor-pointer">Скасувати</button>
+                    <button type="submit" id="confirmLocationBtn" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm py-3 rounded-xl shadow-sm cursor-pointer">Створити</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- МОДАЛЬНЕ ВІКНО: Редагувати локацію (PIN 1104) -->
+    <div id="editLocationNameModal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <h3 class="font-extrabold text-base text-slate-900">Редагувати локацію</h3>
+                <button type="button" onclick="closeModal('editLocationNameModal')" class="p-1.5 rounded-xl text-slate-400 hover:bg-slate-100 cursor-pointer"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <form onsubmit="confirmEditLocationName(event)" class="space-y-3.5">
+                <select id="editLocationGroupSelect" class="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold">
+                    <option value="kyiv">Київ</option>
+                    <option value="other">Решта</option>
+                </select>
+                <input type="text" id="editLocationNameInput" required placeholder="Введіть назву локації"
+                    class="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold">
+                <div>
+                    <input type="password" id="editLocationPinInput" inputmode="numeric" maxlength="10" placeholder="PIN-код"
+                        oninput="document.getElementById('editLocationPinError').classList.add('hidden')"
+                        class="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-center text-base font-black tracking-widest">
+                    <p id="editLocationPinError" class="hidden text-xs font-bold text-red-600 mt-1">Невірний код підтвердження!</p>
+                </div>
+                <div class="flex gap-2.5 pt-1">
+                    <button type="button" onclick="closeModal('editLocationNameModal')" class="flex-1 bg-slate-100 text-slate-700 font-bold text-sm py-2.5 rounded-xl cursor-pointer">Скасувати</button>
+                    <button type="submit" id="confirmEditLocationNameBtn" class="flex-1 bg-blue-600 text-white font-bold text-sm py-2.5 rounded-xl cursor-pointer">Зберегти</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- МОДАЛЬНЕ ВІКНО: Видалення запису історії -->
+    <div id="deleteLogModal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl space-y-4">
+            <h3 class="font-extrabold text-base text-slate-900">Видалити запис з історії?</h3>
+            <p class="text-xs text-slate-600">Якщо це запис про роботу, його тривалість відніметься від лічильника.</p>
+            <div class="flex gap-2.5 pt-1">
+                <button type="button" onclick="closeModal('deleteLogModal')" class="flex-1 bg-slate-100 text-slate-700 font-bold text-sm py-2.5 rounded-xl cursor-pointer">Скасувати</button>
+                <button type="button" id="confirmDeleteLogBtn" class="flex-1 bg-red-600 text-white font-bold text-sm py-2.5 rounded-xl cursor-pointer">Видалити</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- МОДАЛЬНЕ ВІКНО: Видалення локації (PIN 1104) -->
+    <div id="deleteLocationModal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl space-y-4">
+            <h3 class="font-extrabold text-base text-slate-900">Видалити цю локацію?</h3>
+            <p id="deleteLocationDesc" class="text-xs text-slate-600 leading-relaxed"></p>
+            <div>
+                <input type="password" id="deleteLocationPinInput" inputmode="numeric" maxlength="10" placeholder="PIN-код"
+                    oninput="document.getElementById('deleteLocationPinError').classList.add('hidden')"
+                    class="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-center text-base font-black tracking-widest">
+                <p id="deleteLocationPinError" class="hidden text-xs font-bold text-red-600 mt-1">Невірний код підтвердження!</p>
+            </div>
+            <div class="flex gap-2.5 pt-1">
+                <button type="button" onclick="closeModal('deleteLocationModal')" class="flex-1 bg-slate-100 text-slate-700 font-bold text-sm py-2.5 rounded-xl cursor-pointer">Скасувати</button>
+                <button type="button" id="confirmDeleteLocationBtn" class="flex-1 bg-red-600 text-white font-bold text-sm py-2.5 rounded-xl cursor-pointer">Видалити</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="common.js?v=17"></script>
+    <script>
+        let generatorsMap = {};
+        let selectedGenGroup = localStorage.getItem('gen_selected_group') || 'kyiv';
+        let selectedLocationId = localStorage.getItem('gen_selected_location') || null;
+        let isFetching = false;
+        let pendingDeleteLogId = null;
+
+        window.onload = async function () {
+            const savedName = localStorage.getItem('gen_teacher_name') || '';
+            if (savedName) {
+                document.getElementById('teacherNameInput').value = savedName;
+                document.getElementById('savedNameBadge').classList.remove('hidden');
+            }
+            await syncGenerators(true);
+            setInterval(() => { if (!document.hidden) syncGenerators(false); }, POLL_INTERVAL_MS);
+            setInterval(() => {
+                if (selectedLocationId && generatorsMap[selectedLocationId]) {
+                    updateLiveTimerAndProgress(generatorsMap[selectedLocationId]);
+                }
+            }, 1000);
+        };
+
+        async function syncGenerators(isInitial = false) {
+            if (isFetching) return;
+            isFetching = true;
+            try {
+                let data = await fbGet('generators');
+                generatorsMap = data || {};
+                setSyncStatus('online');
+                document.getElementById('firebaseErrorBanner').classList.add('hidden');
+                ensureValidGenSelection();
+                if (isInitial) {
+                    document.getElementById('loadingBanner').classList.add('hidden');
+                    document.getElementById('generatorView').classList.remove('hidden');
+                }
+                renderGeneratorUI();
+            } catch (err) {
+                console.error(err);
+                setSyncStatus('error');
+                if (isInitial) {
+                    document.getElementById('loadingBanner').classList.add('hidden');
+                    document.getElementById('generatorView').classList.remove('hidden');
+                }
+                document.getElementById('firebaseErrorDetails').textContent = `Не вдалося підключитися (${err.message}).`;
+                document.getElementById('firebaseErrorBanner').classList.remove('hidden');
+            } finally {
+                isFetching = false;
+            }
+        }
+
+        function handleTeacherNameChange(val) {
+            const trimmed = val.trim();
+            localStorage.setItem('gen_teacher_name', trimmed);
+            document.getElementById('savedNameBadge').classList.toggle('hidden', !trimmed);
+        }
+
+        function getSortedLocationIds(groupFilter = null) {
+            return Object.keys(generatorsMap)
+                .filter(id => !groupFilter || getGenLocationGroup(generatorsMap[id]) === groupFilter)
+                .sort((a, b) => (generatorsMap[a].createdAt || 0) - (generatorsMap[b].createdAt || 0));
+        }
+
+        function ensureValidGenSelection() {
+            if (selectedGenGroup !== 'kyiv' && selectedGenGroup !== 'other') selectedGenGroup = 'kyiv';
+            const groupIds = getSortedLocationIds(selectedGenGroup);
+            if (!selectedLocationId || !generatorsMap[selectedLocationId] || getGenLocationGroup(generatorsMap[selectedLocationId]) !== selectedGenGroup) {
+                selectedLocationId = groupIds.length > 0 ? groupIds[0] : null;
+                if (selectedLocationId) localStorage.setItem('gen_selected_location', selectedLocationId);
+                else localStorage.removeItem('gen_selected_location');
+            }
+        }
+
+        function switchGenGroup(groupName) {
+            selectedGenGroup = groupName;
+            localStorage.setItem('gen_selected_group', groupName);
+            ensureValidGenSelection();
+            renderGeneratorUI();
+        }
+
+        function renderGenGroupButtons() {
+            document.getElementById('genGroupCountKyiv').textContent = getSortedLocationIds('kyiv').length;
+            document.getElementById('genGroupCountOther').textContent = getSortedLocationIds('other').length;
+            const btnKyiv = document.getElementById('genGroupBtnKyiv');
+            const btnOther = document.getElementById('genGroupBtnOther');
+            if (selectedGenGroup === 'kyiv') {
+                btnKyiv.className = "flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-extrabold transition cursor-pointer bg-white text-slate-900 shadow-xs";
+                btnOther.className = "flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer text-slate-600";
+            } else {
+                btnOther.className = "flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-extrabold transition cursor-pointer bg-white text-slate-900 shadow-xs";
+                btnKyiv.className = "flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer text-slate-600";
+            }
+        }
+
+        function renderGeneratorUI() {
+            ensureValidGenSelection();
+            renderGenGroupButtons();
+            renderLocationTabs();
+
+            const controlCard = document.getElementById('controlCard');
+            const liveBadge = document.getElementById('liveStateBadge');
+            const stoppedPanel = document.getElementById('stoppedPanel');
+            const runningPanel = document.getElementById('runningPanel');
+            const cardBottomActions = document.getElementById('cardBottomActions');
+
+            if (!selectedLocationId || !generatorsMap[selectedLocationId]) {
+                document.getElementById('currentLocationTitle').textContent = "Немає локацій у цій групі";
+                cardBottomActions.classList.add('hidden');
+                liveBadge.classList.add('hidden');
+                runningPanel.classList.add('hidden');
+                stoppedPanel.classList.add('hidden');
+                return;
+            }
+
+            cardBottomActions.classList.remove('hidden');
+            const loc = generatorsMap[selectedLocationId];
+            document.getElementById('currentLocationTitle').textContent = loc.name || 'Генератор';
+
+            if (loc.activeSession && loc.activeSession.startedAt) {
+                controlCard.className = "bg-white rounded-3xl p-5 sm:p-6 shadow-md border-2 border-emerald-500 space-y-4 transition-colors";
+                liveBadge.classList.remove('hidden');
+                stoppedPanel.classList.add('hidden');
+                runningPanel.classList.remove('hidden');
+                document.getElementById('runningMetaText').innerHTML =
+                    `Запустив: <strong class="text-white">${escapeHtml(loc.activeSession.startedBy || 'Викладач')}</strong> • ${formatDateOnly(loc.activeSession.startedAt)} о ${formatTimeOnly(loc.activeSession.startedAt)}`;
+            } else {
+                controlCard.className = "bg-white rounded-3xl p-5 sm:p-6 shadow-sm border-2 border-slate-200 space-y-4 transition-colors";
+                liveBadge.classList.add('hidden');
+                runningPanel.classList.add('hidden');
+                stoppedPanel.classList.remove('hidden');
+            }
+
+            updateLiveTimerAndProgress(loc);
+            renderHistory(loc);
+            lucide.createIcons();
+        }
+
+        function renderLocationTabs() {
+            const container = document.getElementById('locationTabs');
+            container.innerHTML = '';
+            getSortedLocationIds(selectedGenGroup).forEach(id => {
+                const loc = generatorsMap[id];
+                const specs = getGenOilSpecs(loc);
+                const isSelected = id === selectedLocationId;
+                const liveAdd = (loc.activeSession && loc.activeSession.startedAt) ? Math.max(0, Date.now() - loc.activeSession.startedAt) / 3600000 : 0;
+                const totalH = (loc.accumulatedHours || 0) + liveAdd;
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.onclick = () => { selectedLocationId = id; localStorage.setItem('gen_selected_location', id); renderGeneratorUI(); };
+                btn.className = isSelected
+                    ? "w-full sm:w-auto flex items-center justify-between gap-1.5 px-3 py-2.5 rounded-2xl font-extrabold text-xs bg-slate-900 text-white shadow-sm cursor-pointer"
+                    : "w-full sm:w-auto flex items-center justify-between gap-1.5 px-3 py-2.5 rounded-2xl font-bold text-xs bg-white text-slate-700 border border-slate-200 cursor-pointer";
+                let dot = `<span class="w-2 h-2 rounded-full bg-slate-300 shrink-0"></span>`;
+                if (loc.activeSession) dot = `<span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping shrink-0"></span>`;
+                else if (totalH >= specs.limitHours) dot = `<span class="w-2 h-2 rounded-full bg-red-500 shrink-0"></span>`;
+                btn.innerHTML = `<span class="flex items-center gap-1.5 min-w-0">${dot}<span class="truncate">${escapeHtml(loc.name)}</span></span><span class="opacity-75 text-[11px]">(${totalH.toFixed(1)}г)</span>`;
+                container.appendChild(btn);
+            });
+        }
+
+        function updateLiveTimerAndProgress(loc) {
+            const specs = getGenOilSpecs(loc);
+            let activeElapsedMs = 0;
+            if (loc.activeSession && loc.activeSession.startedAt) {
+                activeElapsedMs = Math.max(0, Date.now() - loc.activeSession.startedAt);
+                document.getElementById('liveStopwatch').textContent = formatHMS(activeElapsedMs);
+            }
+            const totalCurrentHours = (typeof loc.accumulatedHours === 'number' ? loc.accumulatedHours : 0) + activeElapsedMs / 3600000;
+            document.getElementById('totalHoursBig').textContent = totalCurrentHours.toFixed(1);
+            document.getElementById('oilLimitLabel').textContent = specs.limitHours.toFixed(1);
+
+            const pct = Math.min(100, (totalCurrentHours / specs.limitHours) * 100);
+            const bar = document.getElementById('oilProgressBar');
+            const statusLabel = document.getElementById('progressStatusLabel');
+            const remLabel = document.getElementById('remainingHoursLabel');
+            const alertBox = document.getElementById('oilAlertBox');
+            bar.style.width = `${pct}%`;
+
+            if (totalCurrentHours >= specs.limitHours) {
+                bar.className = "progress-fill h-full rounded-full bg-red-600";
+                statusLabel.className = "text-red-600 font-black animate-pulse";
+                statusLabel.textContent = "🚨 КРИТИЧНО! ПОТРІБНА ЗАМІНА МАСЛА";
+                remLabel.textContent = `Переліміт +${(totalCurrentHours - specs.limitHours).toFixed(1)} год`;
+                alertBox.className = "rounded-2xl p-4 bg-red-600 text-white";
+                document.getElementById('oilAlertTitle').textContent = `УВАГА! Досягнуто ліміт ${specs.limitHours.toFixed(1)} год!`;
+                document.getElementById('oilAlertDesc').textContent = "Терміново замініть масло в генераторі.";
+                alertBox.classList.remove('hidden');
+            } else if (totalCurrentHours >= specs.warnHours) {
+                const left = specs.limitHours - totalCurrentHours;
+                bar.className = "progress-fill h-full rounded-full bg-amber-500";
+                statusLabel.className = "text-amber-700 font-extrabold";
+                statusLabel.textContent = "⚠️ Скоро заміна масла";
+                remLabel.textContent = `Залишилось ${left.toFixed(1)} год`;
+                alertBox.className = "rounded-2xl p-4 bg-amber-50 border border-amber-300 text-amber-950";
+                document.getElementById('oilAlertTitle').textContent = "Скоро заміна масла";
+                document.getElementById('oilAlertDesc').textContent = `Залишилось ${left.toFixed(1)} год.`;
+                alertBox.classList.remove('hidden');
+            } else {
+                bar.className = "progress-fill h-full rounded-full bg-emerald-500";
+                statusLabel.className = "text-emerald-700 font-bold";
+                statusLabel.textContent = "Норма";
+                remLabel.textContent = `Залишилось ${(specs.limitHours - totalCurrentHours).toFixed(1)} год`;
+                alertBox.classList.add('hidden');
+            }
+        }
+
+        function renderHistory(loc) {
+            const listEl = document.getElementById('historyList');
+            const badgeEl = document.getElementById('historyCountBadge');
+            const logItems = Object.keys(loc.logs || {}).map(k => ({ id: k, ...loc.logs[k] })).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+            badgeEl.textContent = `${logItems.length} ${pluralizeRecords(logItems.length)}`;
+            listEl.innerHTML = '';
+            logItems.forEach(item => {
+                const card = document.createElement('div');
+                if (item.type === 'oil_change') {
+                    card.className = "p-3.5 rounded-2xl bg-emerald-50/80 border border-emerald-200 flex items-center justify-between gap-3";
+                    card.innerHTML = `<div class="space-y-1 min-w-0"><div class="flex flex-wrap items-center gap-2"><span class="text-[11px] font-extrabold bg-emerald-600 text-white px-2 py-0.5 rounded-md">🛢️ ЗАМІНА МАСЛА</span><span class="text-xs font-extrabold">${escapeHtml(item.user)}</span><span class="text-[11px] text-slate-400">${formatDateTime(item.timestamp)}</span></div><p class="text-xs text-emerald-900">Обнулено (було ${(item.previousHours || 0).toFixed(1)} год)</p></div><button onclick="askDeleteLog('${item.id}')" class="text-slate-400 hover:text-red-600 p-1.5"><i data-lucide="trash-2" class="w-4 h-4"></i></button>`;
+                } else {
+                    const range = item.startedAt && item.stoppedAt ? `${formatTimeOnly(item.startedAt)} → ${formatTimeOnly(item.stoppedAt)}` : (item.note || 'Ручний запис');
+                    card.className = "p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center justify-between gap-3";
+                    card.innerHTML = `<div class="space-y-1 min-w-0"><div class="flex flex-wrap items-center gap-2"><span class="text-xs font-black bg-slate-900 text-amber-400 px-2.5 py-0.5 rounded-md">+${formatDurationShort(item.durationHours || 0)}</span><span class="text-xs font-bold truncate">${escapeHtml(item.user)}</span><span class="text-[11px] text-slate-400">${formatDateOnly(item.timestamp)}</span></div><p class="text-xs text-slate-600">${escapeHtml(range)}${typeof item.totalAfter === 'number' ? ` • Разом: <strong>${item.totalAfter.toFixed(1)} год</strong>` : ''}</p></div><button onclick="askDeleteLog('${item.id}')" class="text-slate-400 hover:text-red-600 p-1.5"><i data-lucide="trash-2" class="w-4 h-4"></i></button>`;
+                }
+                listEl.appendChild(card);
+            });
+            lucide.createIcons();
+        }
+
+        function askConfirmStartGenerator() {
+            const name = document.getElementById('teacherNameInput').value.trim();
+            if (!name) { showToast("Введіть ваше ім'я!", "error"); return; }
+            const loc = generatorsMap[selectedLocationId];
+            document.getElementById('confirmStartGenDesc').innerHTML = `Локація: <strong>${escapeHtml(loc.name)}</strong> • Відповідальний: <strong>${escapeHtml(name)}</strong>.`;
+            openModal('confirmStartGenModal');
+        }
+
+        async function confirmAndStartGenerator() {
+            closeModal('confirmStartGenModal');
+            const name = document.getElementById('teacherNameInput').value.trim();
+            await fbPatch(`generators/${selectedLocationId}`, { activeSession: { startedAt: Date.now(), startedBy: name } });
+            showToast("Генератор запущено!", "success");
+            await syncGenerators(false);
+        }
+
+        async function stopGenerator() {
+            const name = document.getElementById('teacherNameInput').value.trim();
+            if (!name) { showToast("Введіть ваше ім'я перед зупинкою!", "error"); return; }
+            const fresh = await fbGet(`generators/${selectedLocationId}`);
+            if (!fresh || !fresh.activeSession) { await syncGenerators(false); return; }
+            const now = Date.now();
+            const addedHours = Number((Math.max(0, now - fresh.activeSession.startedAt) / 3600000).toFixed(3));
+            const newTotal = Number(((fresh.accumulatedHours || 0) + addedHours).toFixed(3));
+            const userLabel = fresh.activeSession.startedBy === name ? name : `${fresh.activeSession.startedBy} → зупинив ${name}`;
+            await fbPost(`generators/${selectedLocationId}/logs`, { type: 'run', user: userLabel, durationHours: addedHours, startedAt: fresh.activeSession.startedAt, stoppedAt: now, totalAfter: newTotal, timestamp: now });
+            await fbPatch(`generators/${selectedLocationId}`, { accumulatedHours: newTotal, activeSession: null });
+            showToast(`Зупинено! Додано ${formatDurationShort(addedHours)}.`, "success");
+            await syncGenerators(false);
+        }
+
+        function openGenOilParamsModal() {
+            const loc = generatorsMap[selectedLocationId];
+            const specs = getGenOilSpecs(loc);
+            document.getElementById('genOilParamsSubtitle').textContent = loc.name || '';
+            document.getElementById('genOilLimitInput').value = specs.limitHours;
+            document.getElementById('genOilWarnInput').value = specs.warnHours;
+            document.getElementById('genOilParamsPinInput').value = '';
+            document.getElementById('genOilParamsPinError').classList.add('hidden');
+            openModal('genOilParamsModal');
+        }
+        function setGenOilPreset(v) { document.getElementById('genOilLimitInput').value = v; updateGenOilWarnPreview(); }
+        function updateGenOilWarnPreview() { const v = parseFloat(document.getElementById('genOilLimitInput').value); if (v > 0) document.getElementById('genOilWarnInput').value = Number((v * 0.8).toFixed(1)); }
+        async function confirmGenOilParams(e) {
+            e.preventDefault();
+            if (document.getElementById('genOilParamsPinInput').value.trim() !== DELETE_PIN_CODE) { document.getElementById('genOilParamsPinError').classList.remove('hidden'); return; }
+            const limitHours = parseFloat(document.getElementById('genOilLimitInput').value);
+            const warnHours = parseFloat(document.getElementById('genOilWarnInput').value) || Number((limitHours * 0.8).toFixed(1));
+            await fbPatch(`generators/${selectedLocationId}`, { oilLimitHours: limitHours, oilWarnHours: warnHours });
+            closeModal('genOilParamsModal');
+            showToast("Регламент оновлено!", "success");
+            await syncGenerators(false);
+        }
+
+        function openOilChangeModal() {
+            document.getElementById('oilChangerName').value = document.getElementById('teacherNameInput').value.trim();
+            const specs = getGenOilSpecs(generatorsMap[selectedLocationId]);
+            document.getElementById('oilChangeModalDesc').innerHTML = `Лічильник буде <strong>обнулено (0.0 / ${specs.limitHours.toFixed(1)} год)</strong>.`;
+            openModal('oilChangeModal');
+        }
+        async function confirmOilChange(e) {
+            e.preventDefault();
+            const loc = generatorsMap[selectedLocationId];
+            const prev = loc.accumulatedHours || 0;
+            const now = Date.now();
+            await fbPost(`generators/${selectedLocationId}/logs`, { type: 'oil_change', user: document.getElementById('oilChangerName').value.trim(), durationHours: 0, previousHours: Number(prev.toFixed(1)), timestamp: now });
+            const updates = { accumulatedHours: 0 };
+            if (loc.activeSession) updates.activeSession = { ...loc.activeSession, startedAt: now };
+            await fbPatch(`generators/${selectedLocationId}`, updates);
+            closeModal('oilChangeModal');
+            showToast("Заміну масла зафіксовано!", "success");
+            await syncGenerators(false);
+        }
+
+        function openManualAddModal() {
+            document.getElementById('manualTeacherName').value = document.getElementById('teacherNameInput').value.trim();
+            openModal('manualAddModal');
+        }
+        async function submitManualHours(e) {
+            e.preventDefault();
+            const added = Number(((parseInt(document.getElementById('manualHours').value, 10) || 0) + (parseInt(document.getElementById('manualMinutes').value, 10) || 0) / 60).toFixed(3));
+            if (added <= 0) return;
+            const fresh = await fbGet(`generators/${selectedLocationId}`);
+            const newTotal = Number(((fresh.accumulatedHours || 0) + added).toFixed(3));
+            await fbPost(`generators/${selectedLocationId}/logs`, { type: 'manual', user: document.getElementById('manualTeacherName').value.trim(), durationHours: added, totalAfter: newTotal, note: document.getElementById('manualNote').value.trim() || 'Ручне додавання', timestamp: Date.now() });
+            await fbPatch(`generators/${selectedLocationId}`, { accumulatedHours: newTotal });
+            closeModal('manualAddModal');
+            showToast(`Додано +${formatDurationShort(added)}.`, "success");
+            await syncGenerators(false);
+        }
+
+        function openAddLocationModal() { document.getElementById('newLocationGroup').value = selectedGenGroup; document.getElementById('newLocationName').value = ''; openModal('addLocationModal'); }
+        async function confirmAddLocation(e) {
+            e.preventDefault();
+            const group = document.getElementById('newLocationGroup').value;
+            const name = document.getElementById('newLocationName').value.trim();
+            const oilLimitHours = parseFloat(document.getElementById('newLocationOilLimit').value) || 20;
+            const created = await fbPost('generators', { name, group, accumulatedHours: 0, oilLimitHours, oilWarnHours: Number((oilLimitHours * 0.8).toFixed(1)), activeSession: null, createdAt: Date.now() });
+            selectedGenGroup = group; localStorage.setItem('gen_selected_group', group);
+            if (created && created.name) { selectedLocationId = created.name; localStorage.setItem('gen_selected_location', created.name); }
+            closeModal('addLocationModal');
+            showToast("Локацію створено!", "success");
+            await syncGenerators(false);
+        }
+
+        function openEditLocationNameModal() {
+            const loc = generatorsMap[selectedLocationId];
+            document.getElementById('editLocationGroupSelect').value = getGenLocationGroup(loc);
+            document.getElementById('editLocationNameInput').value = loc.name || '';
+            document.getElementById('editLocationPinInput').value = '';
+            document.getElementById('editLocationPinError').classList.add('hidden');
+            openModal('editLocationNameModal');
+        }
+        async function confirmEditLocationName(e) {
+            e.preventDefault();
+            if (document.getElementById('editLocationPinInput').value.trim() !== DELETE_PIN_CODE) { document.getElementById('editLocationPinError').classList.remove('hidden'); return; }
+            const group = document.getElementById('editLocationGroupSelect').value;
+            await fbPatch(`generators/${selectedLocationId}`, { name: document.getElementById('editLocationNameInput').value.trim(), group });
+            selectedGenGroup = group; localStorage.setItem('gen_selected_group', group);
+            closeModal('editLocationNameModal');
+            showToast("Локацію оновлено!", "success");
+            await syncGenerators(false);
+        }
+
+        function askDeleteLog(id) { pendingDeleteLogId = id; openModal('deleteLogModal'); }
+        document.getElementById('confirmDeleteLogBtn').onclick = async () => {
+            const loc = generatorsMap[selectedLocationId];
+            const log = loc.logs ? loc.logs[pendingDeleteLogId] : null;
+            await fbDelete(`generators/${selectedLocationId}/logs/${pendingDeleteLogId}`);
+            if (log && (log.type === 'run' || log.type === 'manual')) {
+                await fbPatch(`generators/${selectedLocationId}`, { accumulatedHours: Math.max(0, Number(((loc.accumulatedHours || 0) - (log.durationHours || 0)).toFixed(3))) });
+            }
+            closeModal('deleteLogModal');
+            showToast("Запис видалено.", "success");
+            await syncGenerators(false);
+        };
+
+        function askDeleteLocation() {
+            document.getElementById('deleteLocationDesc').textContent = `Видалити локацію «${generatorsMap[selectedLocationId].name}»?`;
+            document.getElementById('deleteLocationPinInput').value = '';
+            document.getElementById('deleteLocationPinError').classList.add('hidden');
+            openModal('deleteLocationModal');
+        }
+        document.getElementById('confirmDeleteLocationBtn').onclick = async () => {
+            if (document.getElementById('deleteLocationPinInput').value.trim() !== DELETE_PIN_CODE) { document.getElementById('deleteLocationPinError').classList.remove('hidden'); return; }
+            await fbDelete(`generators/${selectedLocationId}`);
+            selectedLocationId = null; localStorage.removeItem('gen_selected_location');
+            closeModal('deleteLocationModal');
+            showToast("Локацію видалено.", "success");
+            await syncGenerators(false);
+        };
+    </script>
+</body>
+</html>
