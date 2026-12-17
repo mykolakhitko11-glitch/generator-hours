@@ -3220,7 +3220,6 @@
 
             alertBox.className = "rounded-2xl p-4 space-y-2 bg-red-600 text-white shadow-lg shadow-red-600/20";
             alertTitle.textContent = `УВАГА! Досягнуто ліміт ${limitHours.toFixed(1)} годин! Терміново замініть масло!`;
-            alertDesc.textContent = "Подальша робота без заміни масла може вивести генератор з ладу. Після заміни натисніть «🛢️ Заміна масла виконана».";
             alertBox.classList.remove('hidden');
         } else if (totalCurrentHours >= warnHours) {
             const left = limitHours - totalCurrentHours;
