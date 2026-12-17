@@ -8,7 +8,7 @@ const MAX_CYLINDER_FILLS = 8;
 const POLL_INTERVAL_MS = 3000;
 
 const DEFAULT_CYL_SPECS = {
-    volumeLiters: 24.5,
+    volumeLiters: 18.5,
     tareWeightKg: 7.0,
     maxFillPercent: 80,
     gasDensity: 0.54
