@@ -65,7 +65,7 @@
             <section class="space-y-3">
                 <div class="flex items-center justify-end px-1">
                     <button type="button" onclick="openAddCylObjectModal()" class="text-xs font-bold text-blue-600 hover:text-blue-700 flex items-center gap-1 py-1 px-2.5 rounded-lg hover:bg-blue-50 transition cursor-pointer">
-                        <i data-lucide="plus" class="w-3.5 h-3.5"></i> + Об'єкт
+                        <i data-lucide="plus" class="w-3.5 h-3.5"></i> Об'єкт
                     </button>
                 </div>
 
@@ -95,7 +95,7 @@
                     <button type="button" onclick="openAddCylinderModal()"
                         class="inline-flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold px-3.5 py-2 rounded-xl shadow-xs transition cursor-pointer">
                         <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-                        <span>+ Балон</span>
+                        <span>Балон</span>
                     </button>
                     <button type="button" onclick="openEditCylObjectModal()"
                         class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold text-slate-600 hover:text-blue-600 bg-slate-100 hover:bg-blue-50 border border-slate-200 transition cursor-pointer">
@@ -118,6 +118,47 @@
             ТехОблік • v17
         </span>
     </footer>
+
+    <!-- МОДАЛЬНЕ ВІКНО: Калькулятор заправки балона -->
+    <div id="refillCalcModal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <div class="min-w-0">
+                    <h3 class="font-extrabold text-base text-slate-900 flex items-center gap-2">
+                        <i data-lucide="calculator" class="w-5 h-5 text-blue-600"></i>
+                        <span>Калькулятор заправки</span>
+                    </h3>
+                    <p id="calcCylSubtitle" class="text-[11px] font-bold text-slate-400 truncate">—</p>
+                </div>
+                <button type="button" onclick="closeModal('refillCalcModal')" class="p-1.5 rounded-xl text-slate-400 hover:bg-slate-100 cursor-pointer"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+
+            <div class="bg-slate-50 rounded-2xl p-3.5 text-xs font-bold text-slate-600 space-y-1 border border-slate-200">
+                <div class="flex justify-between"><span>Об'єм балона:</span><span id="calcSpecVol" class="text-slate-900">—</span></div>
+                <div class="flex justify-between"><span>Тара (порожній):</span><span id="calcSpecTare" class="text-slate-900">—</span></div>
+                <div class="flex justify-between"><span>Макс. заповнення:</span><span id="calcSpecMax" class="text-blue-700">—</span></div>
+                <div class="flex justify-between"><span>Повна вага (80%):</span><span id="calcSpecFullKg" class="text-slate-900">—</span></div>
+            </div>
+
+            <div>
+                <label for="calcCurrentWeightInput" class="block text-xs font-bold text-slate-700 mb-1.5">
+                    Поточна вага балона на вагах (кг)
+                </label>
+                <input type="number" step="0.1" min="0" id="calcCurrentWeightInput" oninput="recalcRefill()" placeholder="Напр.: 9.5"
+                    class="w-full px-4 py-3 bg-slate-50 border border-slate-300 rounded-xl text-base font-black text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600 tabular-nums">
+            </div>
+
+            <div id="calcResultBox" class="rounded-2xl p-4 bg-blue-50 border border-blue-200 text-center space-y-1">
+                <div class="text-[11px] font-bold uppercase tracking-wider text-blue-700">Можна дозаправити</div>
+                <div id="calcResultLiters" class="text-3xl font-black text-blue-900 tabular-nums">— л</div>
+                <div id="calcResultKg" class="text-xs font-bold text-blue-700">Введіть вагу балона вище</div>
+            </div>
+
+            <button type="button" onclick="closeModal('refillCalcModal')" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm py-3 rounded-xl cursor-pointer">
+                Закрити
+            </button>
+        </div>
+    </div>
 
     <!-- МОДАЛЬНЕ ВІКНО: Додати об'єкт -->
     <div id="addCylObjectModal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
@@ -277,6 +318,7 @@
         let editingCylinderId = null;
         let pendingToCylinderId = null;
         let pendingDeleteCylinderId = null;
+        let activeCalcCylSpecs = null;
 
         window.onload = async function () {
             await syncCylinders(true);
@@ -398,11 +440,7 @@
                 const checks = normalizeChecks(cyl.checks);
                 const dates = normalizeCheckDates(cyl.checkDates);
                 const count = checks.filter(Boolean).length;
-                const specs = getCylinderSpecs(cyl);
                 const needTo = count >= MAX_CYLINDER_FILLS;
-                const maxLiters = Number((specs.volumeLiters * specs.maxFillPercent / 100).toFixed(1));
-                const maxGasKg = Number((maxLiters * specs.gasDensity).toFixed(1));
-                const fullWeightKg = Number((specs.tareWeightKg + maxGasKg).toFixed(1));
                 const toCount = typeof cyl.toCount === 'number' ? cyl.toCount : 0;
 
                 const card = document.createElement('section');
@@ -441,7 +479,12 @@
 
                     <div class="grid grid-cols-4 sm:grid-cols-8 gap-2">${checkButtons}</div>
 
-                    <div class="pt-2 border-t border-slate-100 flex justify-end">
+                    <div class="pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                        <button type="button" onclick="openRefillCalcModal('${cyl.id}')"
+                            class="inline-flex items-center gap-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-xs font-extrabold px-3.5 py-2 rounded-xl transition cursor-pointer">
+                            <i data-lucide="calculator" class="w-4 h-4"></i>
+                            <span>Калькулятор заправки</span>
+                        </button>
                         <button type="button" onclick="askResetCylTo('${cyl.id}')"
                             class="inline-flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold px-4 py-2 rounded-xl transition cursor-pointer">
                             <span>🔧 ТО виконано (обнулити)</span>
@@ -451,6 +494,61 @@
                 listEl.appendChild(card);
             });
             lucide.createIcons();
+        }
+
+        function openRefillCalcModal(cylId) {
+            const cyl = cylObjectsMap[selectedCylObjectId]?.cylinders?.[cylId];
+            if (!cyl) return;
+            const specs = getCylinderSpecs(cyl);
+            activeCalcCylSpecs = specs;
+
+            const maxLiters = Number((specs.volumeLiters * specs.maxFillPercent / 100).toFixed(1));
+            const maxGasKg = Number((maxLiters * specs.gasDensity).toFixed(2));
+            const fullWeightKg = Number((specs.tareWeightKg + maxGasKg).toFixed(1));
+
+            document.getElementById('calcCylSubtitle').textContent = cyl.name || '';
+            document.getElementById('calcSpecVol').textContent = `${specs.volumeLiters} л`;
+            document.getElementById('calcSpecTare').textContent = `${specs.tareWeightKg} кг`;
+            document.getElementById('calcSpecMax').textContent = `${maxLiters} л (${specs.maxFillPercent}%)`;
+            document.getElementById('calcSpecFullKg').textContent = `${fullWeightKg} кг`;
+            document.getElementById('calcCurrentWeightInput').value = specs.tareWeightKg;
+            recalcRefill();
+            openModal('refillCalcModal');
+        }
+
+        function recalcRefill() {
+            if (!activeCalcCylSpecs) return;
+            const s = activeCalcCylSpecs;
+            const curKg = parseFloat(document.getElementById('calcCurrentWeightInput').value);
+            const resL = document.getElementById('calcResultLiters');
+            const resKg = document.getElementById('calcResultKg');
+            const box = document.getElementById('calcResultBox');
+
+            if (Number.isNaN(curKg) || curKg < 0) {
+                resL.textContent = '— л';
+                resKg.textContent = 'Введіть коректну вагу';
+                return;
+            }
+
+            const maxLiters = s.volumeLiters * (s.maxFillPercent / 100);
+            const maxGasKg = maxLiters * s.gasDensity;
+            const fullWeightKg = s.tareWeightKg + maxGasKg;
+            const needKg = Math.max(0, fullWeightKg - curKg);
+            const needLiters = needKg / s.gasDensity;
+
+            if (curKg < s.tareWeightKg) {
+                box.className = "rounded-2xl p-4 bg-amber-50 border border-amber-300 text-center space-y-1";
+                resL.textContent = `${maxLiters.toFixed(1)} л`;
+                resKg.textContent = `Вага менша за тару (${s.tareWeightKg} кг). Максимум: ${maxGasKg.toFixed(1)} кг газу.`;
+            } else if (needKg <= 0.1) {
+                box.className = "rounded-2xl p-4 bg-emerald-50 border border-emerald-300 text-center space-y-1";
+                resL.textContent = "0 л";
+                resKg.textContent = "Балон вже повністю заправлений";
+            } else {
+                box.className = "rounded-2xl p-4 bg-blue-50 border border-blue-200 text-center space-y-1";
+                resL.textContent = `${needLiters.toFixed(1)} л`;
+                resKg.textContent = `≈ ${needKg.toFixed(2)} кг газу (до ${fullWeightKg.toFixed(1)} кг повної ваги)`;
+            }
         }
 
         async function toggleCylinderCheck(cylId, idx) {
