@@ -567,7 +567,7 @@
 
             if (curKg < s.tareWeightKg) {
                 box.className = "rounded-2xl p-4 bg-amber-50 border border-amber-300 text-center space-y-1";
-                resL.textContent = `${maxLiters.toFixed(1)} л`;
+                resL.textContent = `${Math.floor(maxLiters)} л`;
                 resKg.textContent = `Вага менша за тару (${s.tareWeightKg} кг). Максимум: ${maxGasKg.toFixed(1)} кг газу.`;
             } else if (needKg <= 0.1) {
                 box.className = "rounded-2xl p-4 bg-emerald-50 border border-emerald-300 text-center space-y-1";
@@ -575,7 +575,7 @@
                 resKg.textContent = "Балон вже повністю заправлений";
             } else {
                 box.className = "rounded-2xl p-4 bg-blue-50 border border-blue-200 text-center space-y-1";
-                resL.textContent = `${needLiters.toFixed(1)} л`;
+                resL.textContent = `${Math.floor(needLiters)} л`;
                 resKg.textContent = `≈ ${needKg.toFixed(2)} кг газу (до ${fullWeightKg.toFixed(1)} кг повної ваги)`;
             }
         }
