@@ -664,15 +664,23 @@
         </div>
     </div>
 
-    <!-- МОДАЛЬНЕ ВІКНО 2: Ручне додавання часу -->
-    <div id="manualAddModal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
-        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4">
-            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-                <h3 class="font-extrabold text-base text-slate-900 flex items-center gap-2">
-                    <i data-lucide="clock-4" class="w-5 h-5 text-blue-600">
+<!-- МОДАЛЬНЕ ВІКНО 2: Ручне додавання часу -->
+<div id="manualAddModal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+            <h3 class="font-extrabold text-base text-slate-900 flex items-center gap-2">
+                <i data-lucide="clock-4" class="w-5 h-5 text-blue-600"></i>
+                <span>Додати час вручну</span>
+            </h3>
+            <button type="button" onclick="closeModal('manualAddModal')" class="p-1.5 rounded-xl text-slate-400 hover:bg-slate-100 cursor-pointer">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+        </div>
+
         <p class="text-xs text-slate-600 leading-relaxed">
             Використовуйте цю форму, якщо генератор працював, але забули вчасно натиснути кнопку <strong>«Запустити»</strong> або <strong>«Зупинити»</strong>.
         </p>
+
 
         <form onsubmit="submitManualHours(event)" class="space-y-3.5">
             <div>
@@ -3815,3 +3823,5 @@
         }[m]));
     }
 </script>
+</body>
+</html>
