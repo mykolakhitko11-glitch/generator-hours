@@ -133,11 +133,16 @@
                 <button type="button" onclick="closeModal('refillCalcModal')" class="p-1.5 rounded-xl text-slate-400 hover:bg-slate-100 cursor-pointer"><i data-lucide="x" class="w-5 h-5"></i></button>
             </div>
 
-            <div class="bg-slate-50 rounded-2xl p-3.5 text-xs font-bold text-slate-600 space-y-1 border border-slate-200">
-                <div class="flex justify-between"><span>Об'єм балона:</span><span id="calcSpecVol" class="text-slate-900">—</span></div>
-                <div class="flex justify-between"><span>Тара (порожній):</span><span id="calcSpecTare" class="text-slate-900">—</span></div>
-                <div class="flex justify-between"><span>Макс. заповнення:</span><span id="calcSpecMax" class="text-blue-700">—</span></div>
-                <div class="flex justify-between"><span>Повна вага (80%):</span><span id="calcSpecFullKg" class="text-slate-900">—</span></div>
+            <div class="relative bg-slate-50 rounded-2xl p-3.5 text-xs font-bold text-slate-600 space-y-1 border border-slate-200">
+                <button type="button" onclick="openEditFromCalc()"
+                    class="absolute top-2.5 right-2.5 p-1.5 rounded-lg bg-white hover:bg-blue-50 text-slate-400 hover:text-blue-600 border border-slate-200 hover:border-blue-300 transition cursor-pointer"
+                    title="Редагувати параметри балона">
+                    <i data-lucide="settings" class="w-4 h-4"></i>
+                </button>
+                <div class="flex justify-between pr-9"><span>Об'єм балона:</span><span id="calcSpecVol" class="text-slate-900">—</span></div>
+                <div class="flex justify-between pr-9"><span>Тара (порожній):</span><span id="calcSpecTare" class="text-slate-900">—</span></div>
+                <div class="flex justify-between pr-9"><span>Макс. заповнення:</span><span id="calcSpecMax" class="text-blue-700">—</span></div>
+                <div class="flex justify-between pr-9"><span>Повна вага (80%):</span><span id="calcSpecFullKg" class="text-slate-900">—</span></div>
             </div>
 
             <div>
@@ -157,6 +162,28 @@
             <button type="button" onclick="closeModal('refillCalcModal')" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm py-3 rounded-xl cursor-pointer">
                 Закрити
             </button>
+        </div>
+    </div>
+
+    <!-- МОДАЛЬНЕ ВІКНО: Пароль для редагування параметрів балона (PIN 1104) -->
+    <div id="calcPinModal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <h3 class="font-extrabold text-base text-slate-900">Введіть пароль</h3>
+                <button type="button" onclick="closeModal('calcPinModal')" class="p-1.5 rounded-xl text-slate-400 hover:bg-slate-100 cursor-pointer"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <form onsubmit="confirmCalcPin(event)" class="space-y-3.5">
+                <div>
+                    <input type="password" id="calcPinInput" inputmode="numeric" maxlength="10" placeholder="PIN-код"
+                        oninput="document.getElementById('calcPinError').classList.add('hidden')"
+                        class="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-center text-base font-black tracking-widest focus:outline-none focus:ring-2 focus:ring-blue-600">
+                    <p id="calcPinError" class="hidden text-xs font-bold text-red-600 mt-1">Невірний пароль!</p>
+                </div>
+                <div class="flex gap-2.5 pt-1">
+                    <button type="button" onclick="closeModal('calcPinModal')" class="flex-1 bg-slate-100 text-slate-700 font-bold text-sm py-2.5 rounded-xl cursor-pointer">Скасувати</button>
+                    <button type="submit" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm py-2.5 rounded-xl cursor-pointer">Підтвердити</button>
+                </div>
+            </form>
         </div>
     </div>
 
@@ -319,6 +346,7 @@
         let pendingToCylinderId = null;
         let pendingDeleteCylinderId = null;
         let activeCalcCylSpecs = null;
+        let activeCalcCylId = null;
 
         window.onload = async function () {
             await syncCylinders(true);
@@ -470,7 +498,7 @@
                             </div>
                         </div>
                         <div class="flex items-center gap-1 shrink-0">
-                            <button type="button" onclick="openEditCylinderModal('${cyl.id}')" class="p-2 rounded-xl text-slate-400 hover:text-blue-600 hover:bg-blue-50 cursor-pointer"><i data-lucide="pencil" class="w-4 h-4"></i></button>
+                            <button type="button" onclick="openEditWithPin('${cyl.id}')" class="p-2 rounded-xl text-slate-400 hover:text-blue-600 hover:bg-blue-50 cursor-pointer"><i data-lucide="pencil" class="w-4 h-4"></i></button>
                             <button type="button" onclick="askDeleteCylinder('${cyl.id}')" class="p-2 rounded-xl text-slate-400 hover:text-red-600 hover:bg-red-50 cursor-pointer"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
                         </div>
                     </div>
@@ -501,6 +529,7 @@
             if (!cyl) return;
             const specs = getCylinderSpecs(cyl);
             activeCalcCylSpecs = specs;
+            activeCalcCylId = cylId;
 
             const maxLiters = Number((specs.volumeLiters * specs.maxFillPercent / 100).toFixed(1));
             const maxGasKg = Number((maxLiters * specs.gasDensity).toFixed(2));
@@ -549,6 +578,34 @@
                 resL.textContent = `${needLiters.toFixed(1)} л`;
                 resKg.textContent = `≈ ${needKg.toFixed(2)} кг газу (до ${fullWeightKg.toFixed(1)} кг повної ваги)`;
             }
+        }
+
+        function openEditFromCalc() {
+            if (!activeCalcCylId) return;
+            document.getElementById('calcPinInput').value = '';
+            document.getElementById('calcPinError').classList.add('hidden');
+            closeModal('refillCalcModal');
+            openModal('calcPinModal');
+            setTimeout(() => document.getElementById('calcPinInput').focus(), 50);
+        }
+
+        function openEditWithPin(cylId) {
+            activeCalcCylId = cylId;
+            document.getElementById('calcPinInput').value = '';
+            document.getElementById('calcPinError').classList.add('hidden');
+            openModal('calcPinModal');
+            setTimeout(() => document.getElementById('calcPinInput').focus(), 50);
+        }
+
+        function confirmCalcPin(e) {
+            e.preventDefault();
+            if (document.getElementById('calcPinInput').value.trim() !== DELETE_PIN_CODE) {
+                document.getElementById('calcPinError').classList.remove('hidden');
+                document.getElementById('calcPinInput').focus();
+                return;
+            }
+            closeModal('calcPinModal');
+            openEditCylinderModal(activeCalcCylId);
         }
 
         async function toggleCylinderCheck(cylId, idx) {
