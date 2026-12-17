@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="ТехОблік">
+    <meta name="theme-color" content="#f1f5f9">
+    <title>Обслуговування балона — ТехОблік</title>
+    <link id="appleTouchIconLink" rel="apple-touch-icon" sizes="180x180" href="">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Jura:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body, button, input, select, textarea { font-family: 'Jura', sans-serif; }
+        body { background-color: #f1f5f9; color: #0f172a; -webkit-tap-highlight-color: transparent; }
+        .tabular-nums { font-variant-numeric: tabular-nums; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col pb-6">
+
+    <!-- Верхня панель -->
+    <header class="bg-transparent text-slate-900 pt-3">
+        <div class="max-w-2xl mx-auto px-4 py-2 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <a href="index.html" class="shrink-0 bg-white hover:bg-slate-100 active:bg-slate-200 text-slate-700 p-2 rounded-xl border border-slate-200 shadow-xs transition" title="На головну">
+                    <i data-lucide="arrow-left" class="w-5 h-5"></i>
+                </a>
+                <div class="bg-blue-600 text-white p-2 rounded-xl shadow-xs shrink-0">
+                    <i data-lucide="flame" class="w-5 h-5 stroke-[2.5]"></i>
+                </div>
+                <div class="min-w-0">
+                    <h1 class="font-extrabold text-base sm:text-lg text-slate-900 leading-tight truncate">Обслуговування балона</h1>
+                    <div id="syncIndicator" class="flex items-center gap-1.5 text-[11px] text-slate-500 font-bold mt-0.5">
+                        <span id="syncDot" class="w-2 h-2 rounded-full bg-amber-500 animate-pulse shrink-0"></span>
+                        <span id="syncText" class="truncate">Підключення до бази...</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <div id="toastContainer" class="fixed bottom-4 right-4 left-4 sm:left-auto sm:w-96 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <main class="max-w-2xl w-full mx-auto px-4 pt-4 flex-1 space-y-5">
+
+        <div id="loadingBanner" class="bg-white rounded-3xl p-8 shadow-sm border border-slate-200 flex flex-col items-center justify-center text-center space-y-3">
+            <div class="w-9 h-9 border-4 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
+            <p class="text-sm font-semibold text-slate-600">Завантаження даних з бази...</p>
+        </div>
+
+        <div id="firebaseErrorBanner" class="hidden bg-red-50 border-2 border-red-300 rounded-3xl p-5 space-y-2 text-red-950">
+            <div class="flex items-center gap-2 font-black text-sm text-red-700">
+                <i data-lucide="wifi-off" class="w-5 h-5 shrink-0"></i>
+                <span>Помилка зв'язку з базою даних Firebase</span>
+            </div>
+            <p id="firebaseErrorDetails" class="text-xs leading-relaxed text-red-900"></p>
+        </div>
+
+        <div id="cylinderView" class="hidden space-y-5">
+            <!-- Групи та об'єкти -->
+            <section class="space-y-3">
+                <div class="flex items-center justify-end px-1">
+                    <button type="button" onclick="openAddCylObjectModal()" class="text-xs font-bold text-blue-600 hover:text-blue-700 flex items-center gap-1 py-1 px-2.5 rounded-lg hover:bg-blue-50 transition cursor-pointer">
+                        <i data-lucide="plus" class="w-3.5 h-3.5"></i> + Об'єкт
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2 p-1 bg-slate-200/80 rounded-2xl">
+                    <button type="button" id="cylGroupBtnKyiv" onclick="switchCylGroup('kyiv')"
+                        class="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-extrabold transition cursor-pointer bg-white text-slate-900 shadow-xs">
+                        <span>Київ</span>
+                        <span id="cylGroupCountKyiv" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-blue-100 text-blue-800">0</span>
+                    </button>
+                    <button type="button" id="cylGroupBtnOther" onclick="switchCylGroup('other')"
+                        class="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer text-slate-600 hover:text-slate-900">
+                        <span>Решта</span>
+                        <span id="cylGroupCountOther" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-300/70 text-slate-700">0</span>
+                    </button>
+                </div>
+
+                <div id="cylObjectTabs" class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2"></div>
+            </section>
+
+            <!-- Кнопки дій для вибраного об'єкта -->
+            <section id="cylObjectActionsBar" class="hidden bg-white rounded-3xl p-4 shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-2.5">
+                <div class="min-w-0">
+                    <h2 id="currentCylObjectTitle" class="text-lg sm:text-xl font-black text-slate-900 truncate">—</h2>
+                    <p id="currentCylObjectMeta" class="text-xs font-bold text-slate-500">0 балонів</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" onclick="openAddCylinderModal()"
+                        class="inline-flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold px-3.5 py-2 rounded-xl shadow-xs transition cursor-pointer">
+                        <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                        <span>+ Балон</span>
+                    </button>
+                    <button type="button" onclick="openEditCylObjectModal()"
+                        class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold text-slate-600 hover:text-blue-600 bg-slate-100 hover:bg-blue-50 border border-slate-200 transition cursor-pointer">
+                        <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                    </button>
+                    <button type="button" onclick="askDeleteCylObject()"
+                        class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold text-red-600 bg-red-50 hover:bg-red-100 border border-red-200 transition cursor-pointer">
+                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                    </button>
+                </div>
+            </section>
+
+            <!-- Список балонів -->
+            <div id="cylindersListContainer" class="space-y-4"></div>
+        </div>
+    </main>
+
+    <footer class="max-w-2xl w-full mx-auto px-4 pt-6 pb-2 flex justify-center">
+        <span id="appVersionBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-200/80 text-slate-500 text-[11px] font-bold tracking-wider select-none">
+            ТехОблік • v17
+        </span>
+    </footer>
+
+    <!-- МОДАЛЬНЕ ВІКНО: Додати об'єкт -->
+    <div id="addCylObjectModal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <h3 class="font-extrabold text-base text-slate-900">Додати об'єкт (локацію)</h3>
+                <button type="button" onclick="closeModal('addCylObjectModal')" class="p-1.5 rounded-xl text-slate-400 hover:bg-slate-100 cursor-pointer"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <form onsubmit="confirmAddCylObject(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5">Група</label>
+                    <select id="newCylObjectGroup" class="w-full px-4 py-3 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold">
+                        <option value="kyiv">Київ</option>
+                        <option value="other">Решта</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5">Назва об'єкта <span class="text-red-500">*</span></label>
+                    <input type="text" id="newCylObjectName" required placeholder="Напр.: Варшавський"
+                        class="w-full px-4 py-3 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold">
+                </div>
+                <div class="flex gap-2.5 pt-1">
+                    <button type="button" onclick="closeModal('addCylObjectModal')" class="flex-1 bg-slate-100 text-slate-700 font-bold text-sm py-3 rounded-xl cursor-pointer">Скасувати</button>
+                    <button type="submit" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm py-3 rounded-xl cursor-pointer">Створити</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- МОДАЛЬНЕ ВІКНО: Редагувати об'єкт (PIN 1104) -->
+    <div id="editCylObjectModal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <h3 class="font-extrabold text-base text-slate-900">Редагувати об'єкт</h3>
+                <button type="button" onclick="closeModal('editCylObjectModal')" class="p-1.5 rounded-xl text-slate-400 hover:bg-slate-100 cursor-pointer"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <form onsubmit="confirmEditCylObject(event)" class="space-y-3.5">
+                <select id="editCylObjectGroupSelect" class="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold">
+                    <option value="kyiv">Київ</option>
+                    <option value="other">Решта</option>
+                </select>
+                <input type="text" id="editCylObjectNameInput" required placeholder="Назва об'єкта"
+                    class="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold">
+                <div>
+                    <input type="password" id="editCylObjectPinInput" inputmode="numeric" maxlength="10" placeholder="PIN-код"
+                        oninput="document.getElementById('editCylObjectPinError').classList.add('hidden')"
+                        class="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-center text-base font-black tracking-widest">
+                    <p id="editCylObjectPinError" class="hidden text-xs font-bold text-red-600 mt-1">Невірний пароль!</p>
+                </div>
+                <div class="flex gap-2.5 pt-1">
+                    <button type="button" onclick="closeModal('editCylObjectModal')" class="flex-1 bg-slate-100 text-slate-700 font-bold text-sm py-2.5 rounded-xl cursor-pointer">Скасувати</button>
+                    <button type="submit" class="flex-1 bg-blue-600 text-white font-bold text-sm py-2.5 rounded-xl cursor-pointer">Зберегти</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- МОДАЛЬНЕ ВІКНО: Видалити об'єкт (PIN 1104) -->
+    <div id="deleteCylObjectModal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl space-y-4">
+            <h3 class="font-extrabold text-base text-slate-900">Видалити цей об'єкт?</h3>
+            <p id="deleteCylObjectDesc" class="text-xs text-slate-600 leading-relaxed"></p>
+            <div>
+                <input type="password" id="deleteCylObjectPinInput" inputmode="numeric" maxlength="10" placeholder="PIN-код"
+                    oninput="document.getElementById('deleteCylObjectPinError').classList.add('hidden')"
+                    class="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-center text-base font-black tracking-widest">
+                <p id="deleteCylObjectPinError" class="hidden text-xs font-bold text-red-600 mt-1">Невірний пароль!</p>
+            </div>
+            <div class="flex gap-2.5 pt-1">
+                <button type="button" onclick="closeModal('deleteCylObjectModal')" class="flex-1 bg-slate-100 text-slate-700 font-bold text-sm py-2.5 rounded-xl cursor-pointer">Скасувати</button>
+                <button type="button" id="confirmDeleteCylObjectBtn" class="flex-1 bg-red-600 text-white font-bold text-sm py-2.5 rounded-xl cursor-pointer">Видалити</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- МОДАЛЬНЕ ВІКНО: Додати / Редагувати балон -->
+    <div id="cylinderFormModal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <h3 id="cylinderFormTitle" class="font-extrabold text-base text-slate-900">Додати балон</h3>
+                <button type="button" onclick="closeModal('cylinderFormModal')" class="p-1.5 rounded-xl text-slate-400 hover:bg-slate-100 cursor-pointer"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <form onsubmit="submitCylinderForm(event)" class="space-y-3">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Назва / Номер балона <span class="text-red-500">*</span></label>
+                    <input type="text" id="cylNameInput" required placeholder="Напр.: Балон №1 (зелений)"
+                        class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold">
+                </div>
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Об'єм (л)</label>
+                        <input type="number" step="0.1" min="1" id="cylVolumeInput" value="24.5" required
+                            class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-bold">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Тара (кг)</label>
+                        <input type="number" step="0.1" min="0" id="cylTareInput" value="7.0" required
+                            class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-bold">
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Макс. заповн. (%)</label>
+                        <input type="number" step="1" min="50" max="90" id="cylMaxPctInput" value="80" required
+                            class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-bold">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Густина (кг/л)</label>
+                        <input type="number" step="0.01" min="0.4" max="0.65" id="cylDensityInput" value="0.54" required
+                            class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-bold">
+                    </div>
+                </div>
+                <div class="flex gap-2.5 pt-2">
+                    <button type="button" onclick="closeModal('cylinderFormModal')" class="flex-1 bg-slate-100 text-slate-700 font-bold text-sm py-2.5 rounded-xl cursor-pointer">Скасувати</button>
+                    <button type="submit" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm py-2.5 rounded-xl cursor-pointer">Зберегти</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- МОДАЛЬНЕ ВІКНО: Пройдено ТО (обнулити заправки) -->
+    <div id="resetCylToModal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl space-y-4">
+            <h3 class="font-extrabold text-base text-slate-900">🔧 ТО балона виконано?</h3>
+            <p id="resetCylToDesc" class="text-xs text-slate-600 leading-relaxed"></p>
+            <div class="flex gap-2.5 pt-1">
+                <button type="button" onclick="closeModal('resetCylToModal')" class="flex-1 bg-slate-100 text-slate-700 font-bold text-sm py-2.5 rounded-xl cursor-pointer">Скасувати</button>
+                <button type="button" id="confirmResetCylToBtn" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm py-2.5 rounded-xl cursor-pointer">Так, обнулити</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- МОДАЛЬНЕ ВІКНО: Видалити балон (PIN 1104) -->
+    <div id="deleteCylinderModal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl space-y-4">
+            <h3 class="font-extrabold text-base text-slate-900">Видалити балон?</h3>
+            <p id="deleteCylinderDesc" class="text-xs text-slate-600 leading-relaxed"></p>
+            <div>
+                <input type="password" id="deleteCylinderPinInput" inputmode="numeric" maxlength="10" placeholder="PIN-код"
+                    oninput="document.getElementById('deleteCylinderPinError').classList.add('hidden')"
+                    class="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-center text-base font-black tracking-widest">
+                <p id="deleteCylinderPinError" class="hidden text-xs font-bold text-red-600 mt-1">Невірний пароль!</p>
+            </div>
+            <div class="flex gap-2.5 pt-1">
+                <button type="button" onclick="closeModal('deleteCylinderModal')" class="flex-1 bg-slate-100 text-slate-700 font-bold text-sm py-2.5 rounded-xl cursor-pointer">Скасувати</button>
+                <button type="button" id="confirmDeleteCylinderBtn" class="flex-1 bg-red-600 text-white font-bold text-sm py-2.5 rounded-xl cursor-pointer">Видалити</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="common.js?v=17"></script>
+    <script>
+        let cylObjectsMap = {};
+        let selectedCylGroup = localStorage.getItem('cyl_selected_group') || 'kyiv';
+        let selectedCylObjectId = localStorage.getItem('cyl_selected_object') || null;
+        let isFetching = false;
+        let editingCylinderId = null;
+        let pendingToCylinderId = null;
+        let pendingDeleteCylinderId = null;
+
+        window.onload = async function () {
+            await syncCylinders(true);
+            setInterval(() => { if (!document.hidden) syncCylinders(false); }, POLL_INTERVAL_MS);
+        };
+
+        async function syncCylinders(isInitial = false) {
+            if (isFetching) return;
+            isFetching = true;
+            try {
+                const data = await fbGet('cylinders');
+                cylObjectsMap = data || {};
+                setSyncStatus('online');
+                document.getElementById('firebaseErrorBanner').classList.add('hidden');
+                ensureValidCylSelection();
+                if (isInitial) {
+                    document.getElementById('loadingBanner').classList.add('hidden');
+                    document.getElementById('cylinderView').classList.remove('hidden');
+                }
+                renderCylinderUI();
+            } catch (err) {
+                console.error(err);
+                setSyncStatus('error');
+                if (isInitial) {
+                    document.getElementById('loadingBanner').classList.add('hidden');
+                    document.getElementById('cylinderView').classList.remove('hidden');
+                }
+                document.getElementById('firebaseErrorDetails').textContent = `Не вдалося підключитися (${err.message}).`;
+                document.getElementById('firebaseErrorBanner').classList.remove('hidden');
+            } finally {
+                isFetching = false;
+            }
+        }
+
+        function getSortedCylObjectIds(groupFilter = null) {
+            return Object.keys(cylObjectsMap)
+                .filter(id => !groupFilter || getCylObjectGroup(cylObjectsMap[id]) === groupFilter)
+                .sort((a, b) => (cylObjectsMap[a].createdAt || 0) - (cylObjectsMap[b].createdAt || 0));
+        }
+
+        function ensureValidCylSelection() {
+            if (selectedCylGroup !== 'kyiv' && selectedCylGroup !== 'other') selectedCylGroup = 'kyiv';
+            const groupIds = getSortedCylObjectIds(selectedCylGroup);
+            if (!selectedCylObjectId || !cylObjectsMap[selectedCylObjectId] || getCylObjectGroup(cylObjectsMap[selectedCylObjectId]) !== selectedCylGroup) {
+                selectedCylObjectId = groupIds.length > 0 ? groupIds[0] : null;
+                if (selectedCylObjectId) localStorage.setItem('cyl_selected_object', selectedCylObjectId);
+                else localStorage.removeItem('cyl_selected_object');
+            }
+        }
+
+        function switchCylGroup(groupName) {
+            selectedCylGroup = groupName;
+            localStorage.setItem('cyl_selected_group', groupName);
+            ensureValidCylSelection();
+            renderCylinderUI();
+        }
+
+        function renderCylGroupButtons() {
+            document.getElementById('cylGroupCountKyiv').textContent = getSortedCylObjectIds('kyiv').length;
+            document.getElementById('cylGroupCountOther').textContent = getSortedCylObjectIds('other').length;
+            const btnKyiv = document.getElementById('cylGroupBtnKyiv');
+            const btnOther = document.getElementById('cylGroupBtnOther');
+            if (selectedCylGroup === 'kyiv') {
+                btnKyiv.className = "flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-extrabold transition cursor-pointer bg-white text-slate-900 shadow-xs";
+                btnOther.className = "flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer text-slate-600";
+            } else {
+                btnOther.className = "flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-extrabold transition cursor-pointer bg-white text-slate-900 shadow-xs";
+                btnKyiv.className = "flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer text-slate-600";
+            }
+        }
+
+        function renderCylinderUI() {
+            ensureValidCylSelection();
+            renderCylGroupButtons();
+
+            const tabsEl = document.getElementById('cylObjectTabs');
+            tabsEl.innerHTML = '';
+            getSortedCylObjectIds(selectedCylGroup).forEach(id => {
+                const obj = cylObjectsMap[id];
+                const cyls = obj.cylinders ? Object.values(obj.cylinders) : [];
+                const needTo = cyls.filter(c => countCheckedFills(c.checks) >= MAX_CYLINDER_FILLS).length;
+                const isSelected = id === selectedCylObjectId;
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.onclick = () => { selectedCylObjectId = id; localStorage.setItem('cyl_selected_object', id); renderCylinderUI(); };
+                btn.className = isSelected
+                    ? "w-full sm:w-auto flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-2xl font-extrabold text-xs bg-slate-900 text-white shadow-sm cursor-pointer"
+                    : "w-full sm:w-auto flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-2xl font-bold text-xs bg-white text-slate-700 border border-slate-200 cursor-pointer";
+                const dot = needTo > 0 ? `<span class="w-2 h-2 rounded-full bg-red-500 animate-pulse shrink-0"></span>` : `<span class="w-2 h-2 rounded-full bg-blue-400 shrink-0"></span>`;
+                btn.innerHTML = `<span class="flex items-center gap-1.5 min-w-0">${dot}<span class="truncate">${escapeHtml(obj.name)}</span></span><span class="opacity-75 text-[11px]">(${cyls.length})</span>`;
+                tabsEl.appendChild(btn);
+            });
+
+            const actionsBar = document.getElementById('cylObjectActionsBar');
+            const listEl = document.getElementById('cylindersListContainer');
+            listEl.innerHTML = '';
+
+            if (!selectedCylObjectId || !cylObjectsMap[selectedCylObjectId]) {
+                actionsBar.classList.add('hidden');
+                listEl.innerHTML = `<div class="bg-white rounded-3xl p-8 text-center border border-slate-200 text-sm font-bold text-slate-500">У цій групі ще немає об'єктів. Натисніть «+ Об'єкт».</div>`;
+                return;
+            }
+
+            actionsBar.classList.remove('hidden');
+            const obj = cylObjectsMap[selectedCylObjectId];
+            const cylEntries = Object.keys(obj.cylinders || {})
+                .map(id => ({ id, ...obj.cylinders[id] }))
+                .sort((a, b) => (a.order || 0) - (b.order || 0));
+
+            document.getElementById('currentCylObjectTitle').textContent = obj.name || "Об'єкт";
+            document.getElementById('currentCylObjectMeta').textContent = `Балонів: ${cylEntries.length}`;
+
+            if (cylEntries.length === 0) {
+                listEl.innerHTML = `<div class="bg-white rounded-3xl p-8 text-center border border-slate-200 text-sm font-bold text-slate-500">На цьому об'єкті ще немає балонів. Натисніть «+ Балон».</div>`;
+                return;
+            }
+
+            cylEntries.forEach(cyl => {
+                const checks = normalizeChecks(cyl.checks);
+                const dates = normalizeCheckDates(cyl.checkDates);
+                const count = checks.filter(Boolean).length;
+                const specs = getCylinderSpecs(cyl);
+                const needTo = count >= MAX_CYLINDER_FILLS;
+                const maxLiters = Number((specs.volumeLiters * specs.maxFillPercent / 100).toFixed(1));
+                const maxGasKg = Number((maxLiters * specs.gasDensity).toFixed(1));
+                const fullWeightKg = Number((specs.tareWeightKg + maxGasKg).toFixed(1));
+                const toCount = typeof cyl.toCount === 'number' ? cyl.toCount : 0;
+
+                const card = document.createElement('section');
+                card.className = needTo
+                    ? "bg-white rounded-3xl p-5 shadow-md border-2 border-red-500 space-y-4"
+                    : "bg-white rounded-3xl p-5 shadow-sm border-2 border-slate-200 space-y-4";
+
+                const checkButtons = checks.map((isChecked, idx) => {
+                    const dText = isChecked && dates[idx] ? `<span class="text-[9px] font-bold opacity-85 leading-none mt-0.5">${escapeHtml(dates[idx])}</span>` : '';
+                    return `<button type="button" onclick="toggleCylinderCheck('${cyl.id}', ${idx})"
+                        class="flex flex-col items-center justify-center py-2.5 px-1 rounded-2xl border-2 transition cursor-pointer ${
+                            isChecked
+                                ? 'bg-blue-600 border-blue-600 text-white shadow-xs'
+                                : 'bg-slate-50 border-slate-200 text-slate-500 hover:border-blue-400'
+                        }">
+                        <span class="text-xs font-black leading-none">${idx + 1}</span>
+                        ${dText || `<span class="text-[9px] font-bold opacity-40 leading-none mt-0.5">—</span>`}
+                    </button>`;
+                }).join('');
+
+                card.innerHTML = `
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="min-w-0 space-y-1">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <h3 class="text-lg font-black text-slate-900 break-words">${escapeHtml(cyl.name)}</h3>
+                                <span class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full ${needTo ? 'bg-red-600 text-white animate-pulse' : 'bg-blue-100 text-blue-800'}">
+                                    ${count} / ${MAX_CYLINDER_FILLS}
+                                </span>
+                                <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">ТО: ${toCount}</span>
+                            </div>
+                            <p class="text-[11px] font-bold text-slate-500">
+                                ${specs.volumeLiters} л • тара ${specs.tareWeightKg} кг • макс ${maxLiters} л (${fullWeightKg} кг повний)
+                            </p>
+                        </div>
+                        <div class="flex items-center gap-1 shrink-0">
+                            <button type="button" onclick="openEditCylinderModal('${cyl.id}')" class="p-2 rounded-xl text-slate-400 hover:text-blue-600 hover:bg-blue-50 cursor-pointer"><i data-lucide="pencil" class="w-4 h-4"></i></button>
+                            <button type="button" onclick="askDeleteCylinder('${cyl.id}')" class="p-2 rounded-xl text-slate-400 hover:text-red-600 hover:bg-red-50 cursor-pointer"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                        </div>
+                    </div>
+
+                    ${needTo ? `<div class="rounded-2xl p-3 bg-red-600 text-white text-xs font-extrabold text-center">🚨 Досягнуто ${MAX_CYLINDER_FILLS} заправок! Завезіть балон на ТО.</div>` : ''}
+
+                    <div class="grid grid-cols-4 sm:grid-cols-8 gap-2">${checkButtons}</div>
+
+                    <div class="pt-2 border-t border-slate-100 flex justify-end">
+                        <button type="button" onclick="askResetCylTo('${cyl.id}')"
+                            class="inline-flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold px-4 py-2 rounded-xl transition cursor-pointer">
+                            <span>🔧 ТО виконано (обнулити)</span>
+                        </button>
+                    </div>
+                `;
+                listEl.appendChild(card);
+            });
+            lucide.createIcons();
+        }
+
+        async function toggleCylinderCheck(cylId, idx) {
+            const cyl = cylObjectsMap[selectedCylObjectId]?.cylinders?.[cylId];
+            if (!cyl) return;
+            const checks = normalizeChecks(cyl.checks);
+            const dates = normalizeCheckDates(cyl.checkDates);
+            const newVal = !checks[idx];
+            checks[idx] = newVal;
+            dates[idx] = newVal ? formatDateWithYear(Date.now()) : '';
+            await fbPatch(`cylinders/${selectedCylObjectId}/cylinders/${cylId}`, { checks, checkDates: dates });
+            await syncCylinders(false);
+        }
+
+        function openAddCylObjectModal() {
+            document.getElementById('newCylObjectGroup').value = selectedCylGroup;
+            document.getElementById('newCylObjectName').value = '';
+            openModal('addCylObjectModal');
+        }
+        async function confirmAddCylObject(e) {
+            e.preventDefault();
+            const group = document.getElementById('newCylObjectGroup').value;
+            const name = document.getElementById('newCylObjectName').value.trim();
+            const created = await fbPost('cylinders', { name, group, createdAt: Date.now() });
+            selectedCylGroup = group; localStorage.setItem('cyl_selected_group', group);
+            if (created && created.name) { selectedCylObjectId = created.name; localStorage.setItem('cyl_selected_object', created.name); }
+            closeModal('addCylObjectModal');
+            showToast("Об'єкт створено!", "success");
+            await syncCylinders(false);
+        }
+
+        function openEditCylObjectModal() {
+            const obj = cylObjectsMap[selectedCylObjectId];
+            document.getElementById('editCylObjectGroupSelect').value = getCylObjectGroup(obj);
+            document.getElementById('editCylObjectNameInput').value = obj.name || '';
+            document.getElementById('editCylObjectPinInput').value = '';
+            document.getElementById('editCylObjectPinError').classList.add('hidden');
+            openModal('editCylObjectModal');
+        }
+        async function confirmEditCylObject(e) {
+            e.preventDefault();
+            if (document.getElementById('editCylObjectPinInput').value.trim() !== DELETE_PIN_CODE) {
+                document.getElementById('editCylObjectPinError').classList.remove('hidden'); return;
+            }
+            const group = document.getElementById('editCylObjectGroupSelect').value;
+            await fbPatch(`cylinders/${selectedCylObjectId}`, { name: document.getElementById('editCylObjectNameInput').value.trim(), group });
+            selectedCylGroup = group; localStorage.setItem('cyl_selected_group', group);
+            closeModal('editCylObjectModal');
+            showToast("Об'єкт оновлено!", "success");
+            await syncCylinders(false);
+        }
+
+        function askDeleteCylObject() {
+            document.getElementById('deleteCylObjectDesc').textContent = `Видалити об'єкт «${cylObjectsMap[selectedCylObjectId].name}» разом з усіма балонами?`;
+            document.getElementById('deleteCylObjectPinInput').value = '';
+            document.getElementById('deleteCylObjectPinError').classList.add('hidden');
+            openModal('deleteCylObjectModal');
+        }
+        document.getElementById('confirmDeleteCylObjectBtn').onclick = async () => {
+            if (document.getElementById('deleteCylObjectPinInput').value.trim() !== DELETE_PIN_CODE) {
+                document.getElementById('deleteCylObjectPinError').classList.remove('hidden'); return;
+            }
+            await fbDelete(`cylinders/${selectedCylObjectId}`);
+            selectedCylObjectId = null; localStorage.removeItem('cyl_selected_object');
+            closeModal('deleteCylObjectModal');
+            showToast("Об'єкт видалено.", "success");
+            await syncCylinders(false);
+        };
+
+        function openAddCylinderModal() {
+            editingCylinderId = null;
+            document.getElementById('cylinderFormTitle').textContent = 'Додати балон';
+            document.getElementById('cylNameInput').value = '';
+            document.getElementById('cylVolumeInput').value = DEFAULT_CYL_SPECS.volumeLiters;
+            document.getElementById('cylTareInput').value = DEFAULT_CYL_SPECS.tareWeightKg;
+            document.getElementById('cylMaxPctInput').value = DEFAULT_CYL_SPECS.maxFillPercent;
+            document.getElementById('cylDensityInput').value = DEFAULT_CYL_SPECS.gasDensity;
+            openModal('cylinderFormModal');
+        }
+
+        function openEditCylinderModal(cylId) {
+            const cyl = cylObjectsMap[selectedCylObjectId]?.cylinders?.[cylId];
+            if (!cyl) return;
+            editingCylinderId = cylId;
+            const specs = getCylinderSpecs(cyl);
+            document.getElementById('cylinderFormTitle').textContent = 'Редагувати балон';
+            document.getElementById('cylNameInput').value = cyl.name || '';
+            document.getElementById('cylVolumeInput').value = specs.volumeLiters;
+            document.getElementById('cylTareInput').value = specs.tareWeightKg;
+            document.getElementById('cylMaxPctInput').value = specs.maxFillPercent;
+            document.getElementById('cylDensityInput').value = specs.gasDensity;
+            openModal('cylinderFormModal');
+        }
+
+        async function submitCylinderForm(e) {
+            e.preventDefault();
+            const payload = {
+                name: document.getElementById('cylNameInput').value.trim(),
+                volumeLiters: parseFloat(document.getElementById('cylVolumeInput').value) || DEFAULT_CYL_SPECS.volumeLiters,
+                tareWeightKg: parseFloat(document.getElementById('cylTareInput').value) || DEFAULT_CYL_SPECS.tareWeightKg,
+                maxFillPercent: parseFloat(document.getElementById('cylMaxPctInput').value) || DEFAULT_CYL_SPECS.maxFillPercent,
+                gasDensity: parseFloat(document.getElementById('cylDensityInput').value) || DEFAULT_CYL_SPECS.gasDensity
+            };
+            if (editingCylinderId) {
+                await fbPatch(`cylinders/${selectedCylObjectId}/cylinders/${editingCylinderId}`, payload);
+                showToast("Балон оновлено!", "success");
+            } else {
+                const existing = Object.keys(cylObjectsMap[selectedCylObjectId]?.cylinders || {}).length;
+                await fbPost(`cylinders/${selectedCylObjectId}/cylinders`, {
+                    ...payload, order: existing + 1, toCount: 0,
+                    checks: Array(MAX_CYLINDER_FILLS).fill(false),
+                    checkDates: Array(MAX_CYLINDER_FILLS).fill('')
+                });
+                showToast("Балон додано!", "success");
+            }
+            closeModal('cylinderFormModal');
+            await syncCylinders(false);
+        }
+
+        function askResetCylTo(cylId) {
+            const cyl = cylObjectsMap[selectedCylObjectId]?.cylinders?.[cylId];
+            if (!cyl) return;
+            pendingToCylinderId = cylId;
+            document.getElementById('resetCylToDesc').innerHTML = `Усі 8 відміток для <strong>${escapeHtml(cyl.name)}</strong> буде обнулено, а лічильник ТО збільшено на +1.`;
+            openModal('resetCylToModal');
+        }
+        document.getElementById('confirmResetCylToBtn').onclick = async () => {
+            const cyl = cylObjectsMap[selectedCylObjectId]?.cylinders?.[pendingToCylinderId];
+            if (!cyl) return;
+            const newToCount = (typeof cyl.toCount === 'number' ? cyl.toCount : 0) + 1;
+            await fbPatch(`cylinders/${selectedCylObjectId}/cylinders/${pendingToCylinderId}`, {
+                checks: Array(MAX_CYLINDER_FILLS).fill(false),
+                checkDates: Array(MAX_CYLINDER_FILLS).fill(''),
+                toCount: newToCount,
+                lastToAt: Date.now()
+            });
+            closeModal('resetCylToModal');
+            showToast("ТО зафіксовано, відмітки обнулено!", "success");
+            await syncCylinders(false);
+        };
+
+        function askDeleteCylinder(cylId) {
+            const cyl = cylObjectsMap[selectedCylObjectId]?.cylinders?.[cylId];
+            if (!cyl) return;
+            pendingDeleteCylinderId = cylId;
+            document.getElementById('deleteCylinderDesc').textContent = `Видалити «${cyl.name}»?`;
+            document.getElementById('deleteCylinderPinInput').value = '';
+            document.getElementById('deleteCylinderPinError').classList.add('hidden');
+            openModal('deleteCylinderModal');
+        }
+        document.getElementById('confirmDeleteCylinderBtn').onclick = async () => {
+            if (document.getElementById('deleteCylinderPinInput').value.trim() !== DELETE_PIN_CODE) {
+                document.getElementById('deleteCylinderPinError').classList.remove('hidden'); return;
+            }
+            await fbDelete(`cylinders/${selectedCylObjectId}/cylinders/${pendingDeleteCylinderId}`);
+            closeModal('deleteCylinderModal');
+            showToast("Балон видалено.", "success");
+            await syncCylinders(false);
+        };
+    </script>
+</body>
+</html>
