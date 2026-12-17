@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="ТехОблік">
+    <meta name="theme-color" content="#f1f5f9">
+    <title>Інструкції — ТехОблік</title>
+    <link id="appleTouchIconLink" rel="apple-touch-icon" sizes="180x180" href="">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Jura:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body, button, input, select, textarea { font-family: 'Jura', sans-serif; }
+        body { background-color: #f1f5f9; color: #0f172a; -webkit-tap-highlight-color: transparent; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col pb-6">
+
+    <header class="bg-transparent text-slate-900 pt-3">
+        <div class="max-w-2xl mx-auto px-4 py-2 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <a href="index.html" class="shrink-0 bg-white hover:bg-slate-100 active:bg-slate-200 text-slate-700 p-2 rounded-xl border border-slate-200 shadow-xs transition" title="На головну">
+                    <i data-lucide="arrow-left" class="w-5 h-5"></i>
+                </a>
+                <div class="bg-emerald-600 text-white p-2 rounded-xl shadow-xs shrink-0">
+                    <i data-lucide="book-open" class="w-5 h-5 stroke-[2.5]"></i>
+                </div>
+                <div class="min-w-0">
+                    <h1 class="font-extrabold text-base sm:text-lg text-slate-900 leading-tight truncate">Інструкції</h1>
+                    <div class="text-[11px] text-slate-500 font-bold mt-0.5">Покрокові матеріали</div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <div id="toastContainer" class="fixed bottom-4 right-4 left-4 sm:left-auto sm:w-96 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <main class="max-w-2xl w-full mx-auto px-4 pt-4 flex-1 space-y-4">
+        <div class="px-1">
+            <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Оберіть потрібну інструкцію</p>
+        </div>
+        <div id="instructionsListContainer" class="grid grid-cols-1 gap-3.5"></div>
+    </main>
+
+    <footer class="max-w-2xl w-full mx-auto px-4 pt-6 pb-2 flex justify-center">
+        <span id="appVersionBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-200/80 text-slate-500 text-[11px] font-bold tracking-wider select-none">
+            ТехОблік • v17
+        </span>
+    </footer>
+
+    <!-- Модалка-заглушка для PDF -->
+    <div id="instructionPlaceholderModal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl space-y-4">
+            <div class="flex items-center gap-3 text-emerald-700">
+                <div class="bg-emerald-100 p-2.5 rounded-xl">
+                    <i data-lucide="file-text" class="w-5 h-5"></i>
+                </div>
+                <h3 id="instructionModalTitle" class="font-extrabold text-base text-slate-900 leading-snug">Інструкція</h3>
+            </div>
+            <p class="text-xs text-slate-600 leading-relaxed">
+                Це макет кнопки. PDF-файл для цієї інструкції ще не завантажено — його буде прикріплено наступним кроком.
+            </p>
+            <button type="button" onclick="closeModal('instructionPlaceholderModal')" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm py-3 rounded-xl transition cursor-pointer">
+                Зрозуміло
+            </button>
+        </div>
+    </div>
+
+    <script src="common.js?v=17"></script>
+    <script>
+        const INSTRUCTIONS_LIST = [
+            {
+                id: 'start_generator',
+                title: 'Як завести генератор',
+                subtitle: 'Покрокова інструкція запуску та прогріву',
+                icon: 'zap',
+                iconBg: 'bg-amber-100 text-amber-700',
+                hoverBorder: 'hover:border-amber-500',
+                pdfUrl: ''
+            },
+            {
+                id: 'change_oil',
+                title: 'Як поміняти масло в генераторі',
+                subtitle: 'Правила зливу, заливки та перевірки рівня масла',
+                icon: 'droplet',
+                iconBg: 'bg-emerald-100 text-emerald-700',
+                hoverBorder: 'hover:border-emerald-500',
+                pdfUrl: ''
+            },
+            {
+                id: 'refill_cylinder',
+                title: 'Як заправити балон',
+                subtitle: 'Безпечна заправка та підключення газового балона',
+                icon: 'flame',
+                iconBg: 'bg-blue-100 text-blue-700',
+                hoverBorder: 'hover:border-blue-500',
+                pdfUrl: ''
+            }
+        ];
+
+        function renderInstructionsUI() {
+            const container = document.getElementById('instructionsListContainer');
+            if (!container) return;
+            container.innerHTML = '';
+
+            INSTRUCTIONS_LIST.forEach((item, idx) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.onclick = () => openInstructionItem(item.id);
+                btn.className = `group w-full text-left bg-white active:scale-[0.99] rounded-3xl p-5 shadow-sm border-2 border-slate-200 ${item.hoverBorder} transition-all flex items-center justify-between gap-4 cursor-pointer`;
+
+                const statusTag = item.pdfUrl
+                    ? `<span class="inline-flex items-center gap-1 text-[11px] font-extrabold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">PDF готовий</span>`
+                    : `<span class="inline-flex items-center gap-1 text-[11px] font-bold bg-slate-100 text-slate-500 px-2 py-0.5 rounded-full">Макет • очікує PDF</span>`;
+
+                btn.innerHTML = `
+                    <div class="flex items-center gap-4 min-w-0">
+                        <div class="w-12 h-12 rounded-2xl ${item.iconBg} flex items-center justify-center shrink-0">
+                            <i data-lucide="${item.icon}" class="w-6 h-6 stroke-[2.25]"></i>
+                        </div>
+                        <div class="min-w-0 space-y-1">
+                            <div class="text-base sm:text-lg font-black text-slate-900 leading-snug">${idx + 1}. ${escapeHtml(item.title)}</div>
+                            <p class="text-xs text-slate-500 font-medium">${escapeHtml(item.subtitle)}</p>
+                            <div class="pt-0.5">${statusTag}</div>
+                        </div>
+                    </div>
+                    <div class="w-9 h-9 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center shrink-0">
+                        <i data-lucide="file-text" class="w-4 h-4 stroke-[2.25]"></i>
+                    </div>
+                `;
+                container.appendChild(btn);
+            });
+            lucide.createIcons();
+        }
+
+        function openInstructionItem(id) {
+            const item = INSTRUCTIONS_LIST.find(i => i.id === id);
+            if (!item) return;
+            if (item.pdfUrl) {
+                window.open(item.pdfUrl, '_blank', 'noopener');
+                return;
+            }
+            document.getElementById('instructionModalTitle').textContent = item.title;
+            openModal('instructionPlaceholderModal');
+        }
+
+        renderInstructionsUI();
+    </script>
+</body>
+</html>
