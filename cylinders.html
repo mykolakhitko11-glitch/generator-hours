@@ -115,9 +115,23 @@
 
     <footer class="max-w-2xl w-full mx-auto px-4 pt-6 pb-2 flex justify-center">
         <span id="appVersionBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-200/80 text-slate-500 text-[11px] font-bold tracking-wider select-none">
-            ТехОблік • v19
+            ТехОблік • v20
         </span>
     </footer>
+
+    <!-- МОДАЛЬНЕ ВІКНО: Підтвердження заправки балона -->
+    <div id="confirmRefillModal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl space-y-4">
+            <h3 class="font-extrabold text-base text-slate-900">✅ Балон заправлено?</h3>
+            <p id="confirmRefillDesc" class="text-xs text-slate-600 leading-relaxed">
+                Чи дійсно ви хочете поставити відмітку про те, що балон заправлено?
+            </p>
+            <div class="flex gap-2.5 pt-1">
+                <button type="button" onclick="closeModal('confirmRefillModal')" class="flex-1 bg-slate-100 text-slate-700 font-bold text-sm py-2.5 rounded-xl cursor-pointer">Скасувати</button>
+                <button type="button" id="confirmRefillBtn" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm py-2.5 rounded-xl cursor-pointer">Так, відмітити</button>
+            </div>
+        </div>
+    </div>
 
     <!-- МОДАЛЬНЕ ВІКНО: Калькулятор заправки балона -->
     <div id="refillCalcModal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-xs z-50 hidden items-center justify-center p-4 overflow-y-auto">
@@ -149,7 +163,7 @@
             <!-- Комплектація (флажки) -->
             <div class="bg-slate-50 rounded-2xl p-3.5 border border-slate-200 space-y-2.5">
                 <div class="flex items-center justify-between gap-2">
-                    <span class="text-xs font-extrabold text-slate-700">Комплектація балона:</span>
+                    <span class="text-xs font-extrabold text-slate-700">Комплектація на вагах:</span>
                     <button type="button" onclick="openAddonsPinModal()"
                         class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white hover:bg-blue-50 text-slate-500 hover:text-blue-600 border border-slate-200 hover:border-blue-300 text-[11px] font-bold transition cursor-pointer"
                         title="Редагувати список комплектації">
@@ -402,6 +416,7 @@
         let isFetching = false;
         let editingCylinderId = null;
         let pendingToCylinderId = null;
+        let pendingRefillCylinderId = null;
         let pendingDeleteCylinderId = null;
         let activeCalcCylSpecs = null;
         let activeCalcCylId = null;
@@ -551,15 +566,15 @@
                     : "bg-white rounded-3xl p-5 shadow-sm border-2 border-slate-200 space-y-4";
 
                 const checkButtons = checks.map((isChecked, idx) => {
-                    const dText = isChecked && dates[idx] ? `<span class="text-[9px] font-bold opacity-85 leading-none mt-0.5">${escapeHtml(dates[idx])}</span>` : '';
+                    const dText = isChecked && dates[idx] ? `<span class="text-[8px] font-bold opacity-85 leading-none mt-0.5">${escapeHtml(dates[idx])}</span>` : '';
                     return `<button type="button" onclick="toggleCylinderCheck('${cyl.id}', ${idx})"
-                        class="flex flex-col items-center justify-center py-1.5 px-0.5 rounded-xl border-2 transition cursor-pointer ${
+                        class="flex flex-col items-center justify-center py-1 px-0.5 rounded-xl border-2 transition cursor-pointer ${
                             isChecked
                                 ? 'bg-blue-600 border-blue-600 text-white shadow-xs'
                                 : 'bg-slate-50 border-slate-200 text-slate-500 hover:border-blue-400'
                         }">
-                        <span class="text-xs font-black leading-none">${idx + 1}</span>
-                        ${dText || `<span class="text-[9px] font-bold opacity-40 leading-none mt-0.5">—</span>`}
+                        <span class="text-[10px] font-bold leading-none">${idx + 1}</span>
+                        ${dText || `<span class="text-[8px] font-bold opacity-40 leading-none mt-0.5">—</span>`}
                     </button>`;
                 }).join('');
 
@@ -580,16 +595,21 @@
 
                     ${needTo ? `<div class="rounded-2xl p-3 bg-red-600 text-white text-xs font-extrabold text-center">🚨 Досягнуто ${MAX_CYLINDER_FILLS} заправок! Завезіть балон на ТО.</div>` : ''}
 
-                    <div class="grid grid-cols-4 sm:grid-cols-8 gap-2">${checkButtons}</div>
+                    <div class="grid grid-cols-4 sm:grid-cols-8 gap-1.5">${checkButtons}</div>
 
-                    <div class="pt-2 border-t border-slate-100 grid grid-cols-2 gap-2">
+                    <div class="pt-2 border-t border-slate-100 grid grid-cols-3 gap-1.5">
                         <button type="button" onclick="openRefillCalcModal('${cyl.id}')"
-                            class="flex items-center justify-center gap-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-[11px] font-extrabold px-2 py-2 rounded-xl transition cursor-pointer whitespace-nowrap">
+                            class="flex items-center justify-center gap-1 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-[10px] sm:text-[11px] font-extrabold px-1.5 py-2 rounded-xl transition cursor-pointer whitespace-nowrap">
                             <i data-lucide="calculator" class="w-3.5 h-3.5 shrink-0"></i>
                             <span>Калькулятор</span>
                         </button>
+                        <button type="button" onclick="askMarkRefilled('${cyl.id}')"
+                            class="flex items-center justify-center gap-1 bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] sm:text-[11px] font-extrabold px-1.5 py-2 rounded-xl shadow-xs transition cursor-pointer whitespace-nowrap">
+                            <i data-lucide="check-circle-2" class="w-3.5 h-3.5 shrink-0"></i>
+                            <span>Балон заправлено</span>
+                        </button>
                         <button type="button" onclick="askResetCylTo('${cyl.id}')"
-                            class="flex items-center justify-center gap-1 bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-extrabold px-2 py-2 rounded-xl transition cursor-pointer whitespace-nowrap">
+                            class="flex items-center justify-center gap-1 bg-slate-900 hover:bg-slate-800 text-white text-[10px] sm:text-[11px] font-extrabold px-1.5 py-2 rounded-xl transition cursor-pointer whitespace-nowrap">
                             <span>🔧 ТО виконано</span>
                         </button>
                     </div>
@@ -598,6 +618,41 @@
             });
             lucide.createIcons();
         }
+
+        function askMarkRefilled(cylId) {
+            const cyl = cylObjectsMap[selectedCylObjectId]?.cylinders?.[cylId];
+            if (!cyl) return;
+            const checks = normalizeChecks(cyl.checks);
+            const nextIdx = checks.findIndex(c => !c);
+            if (nextIdx === -1) {
+                showToast(`Усі ${MAX_CYLINDER_FILLS} відміток вже поставлено! Завезіть балон на ТО.`, "error");
+                return;
+            }
+            pendingRefillCylinderId = cylId;
+            document.getElementById('confirmRefillDesc').innerHTML =
+                `Чи дійсно ви хочете поставити відмітку про те, що балон <strong>${escapeHtml(cyl.name)}</strong> заправлено? (Поставиться цифра <strong>${nextIdx + 1}</strong>)`;
+            openModal('confirmRefillModal');
+        }
+
+        document.getElementById('confirmRefillBtn').onclick = async () => {
+            const cylId = pendingRefillCylinderId;
+            const cyl = cylObjectsMap[selectedCylObjectId]?.cylinders?.[cylId];
+            if (!cyl) return;
+            const checks = normalizeChecks(cyl.checks);
+            const dates = normalizeCheckDates(cyl.checkDates);
+            const nextIdx = checks.findIndex(c => !c);
+            if (nextIdx === -1) {
+                closeModal('confirmRefillModal');
+                showToast(`Усі ${MAX_CYLINDER_FILLS} відміток вже заповнені.`, "error");
+                return;
+            }
+            checks[nextIdx] = true;
+            dates[nextIdx] = formatDateWithYear(Date.now());
+            await fbPatch(`cylinders/${selectedCylObjectId}/cylinders/${cylId}`, { checks, checkDates: dates });
+            closeModal('confirmRefillModal');
+            showToast(`Відмітку #${nextIdx + 1} поставлено!`, "success");
+            await syncCylinders(false);
+        };
 
         function getSelectedAddonsWeight() {
             return cylAddons.reduce((sum, item) => {
