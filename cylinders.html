@@ -115,7 +115,7 @@
 
     <footer class="max-w-2xl w-full mx-auto px-4 pt-6 pb-2 flex justify-center">
         <span id="appVersionBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-200/80 text-slate-500 text-[11px] font-bold tracking-wider select-none">
-            ТехОблік • v18
+            ТехОблік • v19
         </span>
     </footer>
 
@@ -159,8 +159,8 @@
                 </div>
                 <div id="calcAddonsList" class="space-y-1.5"></div>
                 <div id="calcAddonsSummary" class="hidden pt-1.5 border-t border-slate-200 flex justify-between text-[11px] font-bold text-slate-600">
-                    <span>Вага комплектації:</span>
-                    <span id="calcAddonsWeightTotal" class="text-blue-700 tabular-nums">+0.00 кг</span>
+                    <span>Відняти від ваги на вагах:</span>
+                    <span id="calcAddonsWeightTotal" class="text-blue-700 tabular-nums">-0.00 кг</span>
                 </div>
             </div>
 
@@ -170,6 +170,7 @@
                 </label>
                 <input type="number" step="0.1" min="0" id="calcCurrentWeightInput" oninput="recalcRefill()" placeholder="Напр.: 9.5"
                     class="w-full px-4 py-3 bg-slate-50 border border-slate-300 rounded-xl text-base font-black text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600 tabular-nums">
+                <p id="calcNetWeightHint" class="hidden text-[11px] font-bold text-slate-600 mt-1.5 pl-1"></p>
             </div>
 
             <div id="calcResultBox" class="rounded-2xl p-4 bg-blue-50 border border-blue-200 text-center space-y-1">
@@ -327,7 +328,7 @@
                     </div>
                     <div>
                         <label class="block text-xs font-bold text-slate-700 mb-1">Тара (кг)</label>
-                        <input type="number" step="0.1" min="0" id="cylTareInput" value="7.0" required
+                        <input type="number" step="0.1" min="0" id="cylTareInput" value="4.6" required
                             class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-bold">
                     </div>
                 </div>
@@ -383,6 +384,7 @@
 
     <script src="common.js?v=17"></script>
     <script>
+        const TARE_18_5_KG = 4.6;
         const DEFAULT_CYL_ADDONS = [
             { id: 'cover_18_5', name: 'Червоний чохол 18,5л', weightKg: 0 },
             { id: 'cover_24_5', name: 'Червоний чохол 24,5л', weightKg: 0 },
@@ -403,6 +405,14 @@
         let pendingDeleteCylinderId = null;
         let activeCalcCylSpecs = null;
         let activeCalcCylId = null;
+
+        function resolveCylinderSpecs(cyl) {
+            const specs = getCylinderSpecs(cyl);
+            if (Math.abs((parseFloat(specs.volumeLiters) || 0) - 18.5) < 0.05) {
+                return { ...specs, tareWeightKg: TARE_18_5_KG };
+            }
+            return specs;
+        }
 
         window.onload = async function () {
             await syncCylinders(true);
@@ -623,7 +633,7 @@
                             onchange="toggleCalcAddon('${escapeHtml(item.id)}', this.checked)">
                         <span class="truncate">${escapeHtml(item.name)}</span>
                     </span>
-                    <span class="shrink-0 tabular-nums text-[11px] ${checked ? 'text-blue-700' : 'text-slate-400'}">+${w.toFixed(2)} кг</span>
+                    <span class="shrink-0 tabular-nums text-[11px] ${checked ? 'text-blue-700' : 'text-slate-400'}">-${w.toFixed(2)} кг</span>
                 `;
                 listEl.appendChild(label);
             });
@@ -631,7 +641,7 @@
             const totalW = getSelectedAddonsWeight();
             if (selectedAddonIds.size > 0) {
                 sumEl.classList.remove('hidden');
-                totalEl.textContent = `+${totalW.toFixed(2)} кг`;
+                totalEl.textContent = `-${totalW.toFixed(2)} кг`;
             } else {
                 sumEl.classList.add('hidden');
             }
@@ -647,7 +657,7 @@
         function openRefillCalcModal(cylId) {
             const cyl = cylObjectsMap[selectedCylObjectId]?.cylinders?.[cylId];
             if (!cyl) return;
-            const specs = getCylinderSpecs(cyl);
+            const specs = resolveCylinderSpecs(cyl);
             activeCalcCylSpecs = specs;
             activeCalcCylId = cylId;
             selectedAddonIds.clear();
@@ -671,33 +681,41 @@
         function recalcRefill() {
             if (!activeCalcCylSpecs) return;
             const s = activeCalcCylSpecs;
-            const curKg = parseFloat(document.getElementById('calcCurrentWeightInput').value);
+            const scaleKg = parseFloat(document.getElementById('calcCurrentWeightInput').value);
             const resL = document.getElementById('calcResultLiters');
             const resKg = document.getElementById('calcResultKg');
             const box = document.getElementById('calcResultBox');
+            const netHint = document.getElementById('calcNetWeightHint');
 
             const addonsKg = getSelectedAddonsWeight();
-            const effectiveTareKg = s.tareWeightKg + addonsKg;
-
             const maxLiters = s.volumeLiters * (s.maxFillPercent / 100);
             const maxGasKg = maxLiters * s.gasDensity;
-            const fullWeightKg = effectiveTareKg + maxGasKg;
+            const fullWeightKg = s.tareWeightKg + maxGasKg;
 
-            document.getElementById('calcSpecFullKg').textContent = `${fullWeightKg.toFixed(1)} кг${addonsKg > 0 ? ` (з компл.)` : ''}`;
+            document.getElementById('calcSpecFullKg').textContent = `${fullWeightKg.toFixed(1)} кг`;
 
-            if (Number.isNaN(curKg) || curKg < 0) {
+            if (Number.isNaN(scaleKg) || scaleKg < 0) {
+                netHint.classList.add('hidden');
                 resL.textContent = '— л';
                 resKg.textContent = 'Введіть коректну вагу';
                 return;
             }
 
-            const needKg = Math.max(0, fullWeightKg - curKg);
+            const netCylKg = scaleKg - addonsKg;
+            if (addonsKg > 0) {
+                netHint.classList.remove('hidden');
+                netHint.textContent = `Чиста вага балона: ${netCylKg.toFixed(2)} кг (${scaleKg.toFixed(2)} − ${addonsKg.toFixed(2)} кг комплектації)`;
+            } else {
+                netHint.classList.add('hidden');
+            }
+
+            const needKg = Math.max(0, fullWeightKg - netCylKg);
             const needLiters = needKg / s.gasDensity;
 
-            if (curKg < effectiveTareKg) {
+            if (netCylKg < s.tareWeightKg) {
                 box.className = "rounded-2xl p-4 bg-amber-50 border border-amber-300 text-center space-y-1";
                 resL.textContent = `${Math.floor(maxLiters)} л`;
-                resKg.textContent = `Вага менша за тару (${effectiveTareKg.toFixed(2)} кг). Максимум: ${maxGasKg.toFixed(1)} кг газу.`;
+                resKg.textContent = `Чиста вага менша за тару (${s.tareWeightKg} кг). Максимум: ${maxGasKg.toFixed(1)} кг газу.`;
             } else if (needKg <= 0.1) {
                 box.className = "rounded-2xl p-4 bg-emerald-50 border border-emerald-300 text-center space-y-1";
                 resL.textContent = "0 л";
@@ -877,8 +895,8 @@
             editingCylinderId = null;
             document.getElementById('cylinderFormTitle').textContent = 'Додати балон';
             document.getElementById('cylNameInput').value = '';
-            document.getElementById('cylVolumeInput').value = DEFAULT_CYL_SPECS.volumeLiters;
-            document.getElementById('cylTareInput').value = DEFAULT_CYL_SPECS.tareWeightKg;
+            document.getElementById('cylVolumeInput').value = 18.5;
+            document.getElementById('cylTareInput').value = TARE_18_5_KG;
             document.getElementById('cylMaxPctInput').value = DEFAULT_CYL_SPECS.maxFillPercent;
             document.getElementById('cylDensityInput').value = DEFAULT_CYL_SPECS.gasDensity;
             openModal('cylinderFormModal');
@@ -888,7 +906,7 @@
             const cyl = cylObjectsMap[selectedCylObjectId]?.cylinders?.[cylId];
             if (!cyl) return;
             editingCylinderId = cylId;
-            const specs = getCylinderSpecs(cyl);
+            const specs = resolveCylinderSpecs(cyl);
             document.getElementById('cylinderFormTitle').textContent = 'Редагувати балон';
             document.getElementById('cylNameInput').value = cyl.name || '';
             document.getElementById('cylVolumeInput').value = specs.volumeLiters;
@@ -900,10 +918,11 @@
 
         async function submitCylinderForm(e) {
             e.preventDefault();
+            const vol = parseFloat(document.getElementById('cylVolumeInput').value) || 18.5;
             const payload = {
                 name: document.getElementById('cylNameInput').value.trim(),
-                volumeLiters: parseFloat(document.getElementById('cylVolumeInput').value) || DEFAULT_CYL_SPECS.volumeLiters,
-                tareWeightKg: parseFloat(document.getElementById('cylTareInput').value) || DEFAULT_CYL_SPECS.tareWeightKg,
+                volumeLiters: vol,
+                tareWeightKg: Math.abs(vol - 18.5) < 0.05 ? TARE_18_5_KG : (parseFloat(document.getElementById('cylTareInput').value) || TARE_18_5_KG),
                 maxFillPercent: parseFloat(document.getElementById('cylMaxPctInput').value) || DEFAULT_CYL_SPECS.maxFillPercent,
                 gasDensity: parseFloat(document.getElementById('cylDensityInput').value) || DEFAULT_CYL_SPECS.gasDensity
             };
