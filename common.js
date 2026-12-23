@@ -1,3 +1,15 @@
+(function checkAdminAccess() {
+  if (sessionStorage.getItem("gen_access") !== "ok") {
+    const pin = prompt("Введіть PIN-код для доступу до розділу генераторів:");
+    if (pin === "1104") {
+      sessionStorage.setItem("gen_access", "ok");
+    } else {
+      alert("Доступ заборонено. Розділ тимчасово недоступний.");
+      window.location.href = "index.html";
+    }
+  }
+})();
+
 // common.js — спільна логіка для всіх сторінок ТехОблік
 
 const APP_VERSION = "v17";
