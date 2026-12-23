@@ -318,29 +318,6 @@ function escapeHtml(str) {
     }[m]));
 }
 
-// Перехоплює лише перехід/відкриття розділу обслуговування генератора
-document.addEventListener("click", (event) => {
-    const target = event.target.closest(
-        'a[href*="generator"], button[data-guard="generator"], [data-section="generator"], [data-tab="generator"]'
-    );
-    if (!target) return;
-
-    if (sessionStorage.getItem(GENERATOR_ACCESS_KEY) === "1") return;
-
-    event.preventDefault();
-    event.stopPropagation();
-
-    if (!requireGeneratorPin()) return;
-
-    const href = target.getAttribute("href");
-    if (href && !href.startsWith("#") && !href.startsWith("javascript:")) {
-        window.location.href = href;
-        return;
-    }
-
-    target.click();
-}, true);
-
 // Автоматичне підставлення версії та ініціалізація іконок
 document.addEventListener('DOMContentLoaded', () => {
     const versionBadge = document.getElementById('appVersionBadge');
