@@ -115,13 +115,13 @@
 
     <footer class="max-w-2xl w-full mx-auto px-4 pt-6 pb-2 flex justify-center">
         <span id="appVersionBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-200/80 text-slate-500 text-[11px] font-bold tracking-wider select-none">
-            ТехОблік • v17
+            ТехОблік • v18
         </span>
     </footer>
 
     <!-- МОДАЛЬНЕ ВІКНО: Калькулятор заправки балона -->
-    <div id="refillCalcModal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
-        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl space-y-4">
+    <div id="refillCalcModal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-xs z-50 hidden items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-5 sm:p-6 shadow-2xl space-y-4 my-auto">
             <div class="flex items-center justify-between border-b border-slate-100 pb-3">
                 <div class="min-w-0">
                     <h3 class="font-extrabold text-base text-slate-900 flex items-center gap-2">
@@ -133,6 +133,7 @@
                 <button type="button" onclick="closeModal('refillCalcModal')" class="p-1.5 rounded-xl text-slate-400 hover:bg-slate-100 cursor-pointer"><i data-lucide="x" class="w-5 h-5"></i></button>
             </div>
 
+            <!-- Основні параметри балона -->
             <div class="relative bg-slate-50 rounded-2xl p-3.5 text-xs font-bold text-slate-600 space-y-1 border border-slate-200">
                 <button type="button" onclick="openEditFromCalc()"
                     class="absolute top-2.5 right-2.5 p-1.5 rounded-lg bg-white hover:bg-blue-50 text-slate-400 hover:text-blue-600 border border-slate-200 hover:border-blue-300 transition cursor-pointer"
@@ -143,6 +144,24 @@
                 <div class="flex justify-between pr-9"><span>Тара (порожній):</span><span id="calcSpecTare" class="text-slate-900">—</span></div>
                 <div class="flex justify-between pr-9"><span>Макс. заповнення:</span><span id="calcSpecMax" class="text-blue-700">—</span></div>
                 <div class="flex justify-between pr-9"><span>Повна вага (80%):</span><span id="calcSpecFullKg" class="text-slate-900">—</span></div>
+            </div>
+
+            <!-- Комплектація (флажки) -->
+            <div class="bg-slate-50 rounded-2xl p-3.5 border border-slate-200 space-y-2.5">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-extrabold text-slate-700">Комплектація на вагах:</span>
+                    <button type="button" onclick="openAddonsPinModal()"
+                        class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white hover:bg-blue-50 text-slate-500 hover:text-blue-600 border border-slate-200 hover:border-blue-300 text-[11px] font-bold transition cursor-pointer"
+                        title="Редагувати список комплектації">
+                        <i data-lucide="settings" class="w-3.5 h-3.5"></i>
+                        <span>Змінити</span>
+                    </button>
+                </div>
+                <div id="calcAddonsList" class="space-y-1.5"></div>
+                <div id="calcAddonsSummary" class="hidden pt-1.5 border-t border-slate-200 flex justify-between text-[11px] font-bold text-slate-600">
+                    <span>Вага комплектації:</span>
+                    <span id="calcAddonsWeightTotal" class="text-blue-700 tabular-nums">+0.00 кг</span>
+                </div>
             </div>
 
             <div>
@@ -165,7 +184,33 @@
         </div>
     </div>
 
-    <!-- МОДАЛЬНЕ ВІКНО: Пароль для редагування параметрів балона -->
+    <!-- МОДАЛЬНЕ ВІКНО: Редагування списку комплектації -->
+    <div id="addonsEditModal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-xs z-50 hidden items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl space-y-4 my-auto">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <div class="min-w-0">
+                    <h3 class="font-extrabold text-base text-slate-900">Редагувати комплектацію</h3>
+                    <p class="text-[11px] font-bold text-slate-400">Назва та вага кожного елемента (кг)</p>
+                </div>
+                <button type="button" onclick="closeAddonsEditModal()" class="p-1.5 rounded-xl text-slate-400 hover:bg-slate-100 cursor-pointer"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+
+            <div id="addonsEditRows" class="space-y-2 max-h-72 overflow-y-auto pr-1"></div>
+
+            <button type="button" onclick="addAddonEditRow()"
+                class="w-full inline-flex items-center justify-center gap-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs py-2.5 rounded-xl border border-slate-200 transition cursor-pointer">
+                <i data-lucide="plus" class="w-4 h-4"></i>
+                <span>Додати елемент</span>
+            </button>
+
+            <div class="flex gap-2.5 pt-1">
+                <button type="button" onclick="closeAddonsEditModal()" class="flex-1 bg-slate-100 text-slate-700 font-bold text-sm py-2.5 rounded-xl cursor-pointer">Скасувати</button>
+                <button type="button" onclick="saveAddonsList()" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm py-2.5 rounded-xl cursor-pointer">Зберегти</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- МОДАЛЬНЕ ВІКНО: Пароль підтвердження -->
     <div id="calcPinModal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
         <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl space-y-4">
             <div class="flex items-center justify-between border-b border-slate-100 pb-3">
@@ -338,7 +383,18 @@
 
     <script src="common.js?v=17"></script>
     <script>
+        const DEFAULT_CYL_ADDONS = [
+            { id: 'cover_18_5', name: 'Червоний чохол 18,5л', weightKg: 0 },
+            { id: 'cover_24_5', name: 'Червоний чохол 24,5л', weightKg: 0 },
+            { id: 'hose_ecoflow', name: 'Шланг до генератора EcoFlow', weightKg: 0 },
+            { id: 'hose_corner', name: 'Шланг до генератора Corner', weightKg: 0 }
+        ];
+
         let cylObjectsMap = {};
+        let cylAddons = [...DEFAULT_CYL_ADDONS];
+        let selectedAddonIds = new Set();
+        let pinActionMode = 'edit_cyl'; // 'edit_cyl' | 'edit_addons'
+
         let selectedCylGroup = localStorage.getItem('cyl_selected_group') || 'kyiv';
         let selectedCylObjectId = localStorage.getItem('cyl_selected_object') || null;
         let isFetching = false;
@@ -357,8 +413,16 @@
             if (isFetching) return;
             isFetching = true;
             try {
-                const data = await fbGet('cylinders');
+                const [data, addonsData] = await Promise.all([
+                    fbGet('cylinders'),
+                    fbGet('cylinder_addons')
+                ]);
                 cylObjectsMap = data || {};
+                if (Array.isArray(addonsData) && addonsData.length > 0) {
+                    cylAddons = addonsData;
+                } else {
+                    cylAddons = DEFAULT_CYL_ADDONS.map(a => ({ ...a }));
+                }
                 setSyncStatus('online');
                 document.getElementById('firebaseErrorBanner').classList.add('hidden');
                 ensureValidCylSelection();
@@ -525,12 +589,68 @@
             lucide.createIcons();
         }
 
+        function getSelectedAddonsWeight() {
+            return cylAddons.reduce((sum, item) => {
+                if (selectedAddonIds.has(item.id)) {
+                    return sum + (parseFloat(item.weightKg) || 0);
+                }
+                return sum;
+            }, 0);
+        }
+
+        function renderCalcAddons() {
+            const listEl = document.getElementById('calcAddonsList');
+            const sumEl = document.getElementById('calcAddonsSummary');
+            const totalEl = document.getElementById('calcAddonsWeightTotal');
+            listEl.innerHTML = '';
+
+            if (!cylAddons.length) {
+                listEl.innerHTML = `<p class="text-[11px] font-bold text-slate-400">Список порожній. Натисніть «Змінити».</p>`;
+                sumEl.classList.add('hidden');
+                return;
+            }
+
+            cylAddons.forEach(item => {
+                const checked = selectedAddonIds.has(item.id);
+                const w = parseFloat(item.weightKg) || 0;
+                const label = document.createElement('label');
+                label.className = `flex items-center justify-between gap-2 px-3 py-2 rounded-xl border text-xs font-bold cursor-pointer transition ${
+                    checked ? 'bg-blue-50 border-blue-300 text-blue-900' : 'bg-white border-slate-200 text-slate-700 hover:border-blue-200'
+                }`;
+                label.innerHTML = `
+                    <span class="flex items-center gap-2 min-w-0">
+                        <input type="checkbox" class="w-4 h-4 accent-blue-600 rounded shrink-0" ${checked ? 'checked' : ''}
+                            onchange="toggleCalcAddon('${escapeHtml(item.id)}', this.checked)">
+                        <span class="truncate">${escapeHtml(item.name)}</span>
+                    </span>
+                    <span class="shrink-0 tabular-nums text-[11px] ${checked ? 'text-blue-700' : 'text-slate-400'}">+${w.toFixed(2)} кг</span>
+                `;
+                listEl.appendChild(label);
+            });
+
+            const totalW = getSelectedAddonsWeight();
+            if (selectedAddonIds.size > 0) {
+                sumEl.classList.remove('hidden');
+                totalEl.textContent = `+${totalW.toFixed(2)} кг`;
+            } else {
+                sumEl.classList.add('hidden');
+            }
+        }
+
+        function toggleCalcAddon(addonId, isChecked) {
+            if (isChecked) selectedAddonIds.add(addonId);
+            else selectedAddonIds.delete(addonId);
+            renderCalcAddons();
+            recalcRefill();
+        }
+
         function openRefillCalcModal(cylId) {
             const cyl = cylObjectsMap[selectedCylObjectId]?.cylinders?.[cylId];
             if (!cyl) return;
             const specs = getCylinderSpecs(cyl);
             activeCalcCylSpecs = specs;
             activeCalcCylId = cylId;
+            selectedAddonIds.clear();
 
             const maxLiters = Number((specs.volumeLiters * specs.maxFillPercent / 100).toFixed(1));
             const maxGasKg = Number((maxLiters * specs.gasDensity).toFixed(2));
@@ -542,8 +662,10 @@
             document.getElementById('calcSpecMax').textContent = `${maxLiters} л (${specs.maxFillPercent}%)`;
             document.getElementById('calcSpecFullKg').textContent = `${fullWeightKg} кг`;
             document.getElementById('calcCurrentWeightInput').value = specs.tareWeightKg;
+            renderCalcAddons();
             recalcRefill();
             openModal('refillCalcModal');
+            lucide.createIcons();
         }
 
         function recalcRefill() {
@@ -554,22 +676,28 @@
             const resKg = document.getElementById('calcResultKg');
             const box = document.getElementById('calcResultBox');
 
+            const addonsKg = getSelectedAddonsWeight();
+            const effectiveTareKg = s.tareWeightKg + addonsKg;
+
+            const maxLiters = s.volumeLiters * (s.maxFillPercent / 100);
+            const maxGasKg = maxLiters * s.gasDensity;
+            const fullWeightKg = effectiveTareKg + maxGasKg;
+
+            document.getElementById('calcSpecFullKg').textContent = `${fullWeightKg.toFixed(1)} кг${addonsKg > 0 ? ` (з компл.)` : ''}`;
+
             if (Number.isNaN(curKg) || curKg < 0) {
                 resL.textContent = '— л';
                 resKg.textContent = 'Введіть коректну вагу';
                 return;
             }
 
-            const maxLiters = s.volumeLiters * (s.maxFillPercent / 100);
-            const maxGasKg = maxLiters * s.gasDensity;
-            const fullWeightKg = s.tareWeightKg + maxGasKg;
             const needKg = Math.max(0, fullWeightKg - curKg);
             const needLiters = needKg / s.gasDensity;
 
-            if (curKg < s.tareWeightKg) {
+            if (curKg < effectiveTareKg) {
                 box.className = "rounded-2xl p-4 bg-amber-50 border border-amber-300 text-center space-y-1";
                 resL.textContent = `${Math.floor(maxLiters)} л`;
-                resKg.textContent = `Вага менша за тару (${s.tareWeightKg} кг). Максимум: ${maxGasKg.toFixed(1)} кг газу.`;
+                resKg.textContent = `Вага менша за тару (${effectiveTareKg.toFixed(2)} кг). Максимум: ${maxGasKg.toFixed(1)} кг газу.`;
             } else if (needKg <= 0.1) {
                 box.className = "rounded-2xl p-4 bg-emerald-50 border border-emerald-300 text-center space-y-1";
                 resL.textContent = "0 л";
@@ -581,8 +709,72 @@
             }
         }
 
+        function openAddonsPinModal() {
+            pinActionMode = 'edit_addons';
+            document.getElementById('calcPinInput').value = '';
+            document.getElementById('calcPinError').classList.add('hidden');
+            closeModal('refillCalcModal');
+            openModal('calcPinModal');
+            setTimeout(() => document.getElementById('calcPinInput').focus(), 50);
+        }
+
+        function openAddonsEditModal() {
+            const container = document.getElementById('addonsEditRows');
+            container.innerHTML = '';
+            cylAddons.forEach(item => appendAddonEditRow(item.id, item.name, item.weightKg));
+            openModal('addonsEditModal');
+            lucide.createIcons();
+        }
+
+        function closeAddonsEditModal() {
+            closeModal('addonsEditModal');
+            if (activeCalcCylId) openRefillCalcModal(activeCalcCylId);
+        }
+
+        function appendAddonEditRow(id, name = '', weightKg = 0) {
+            const container = document.getElementById('addonsEditRows');
+            const row = document.createElement('div');
+            row.className = 'addon-edit-row flex items-center gap-2';
+            row.dataset.id = id;
+            row.innerHTML = `
+                <input type="text" value="${escapeHtml(name)}" placeholder="Назва"
+                    class="addon-name-input flex-1 min-w-0 px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold">
+                <input type="number" step="0.01" min="0" value="${weightKg}" placeholder="кг"
+                    class="addon-weight-input w-20 px-2.5 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-center tabular-nums">
+                <button type="button" onclick="this.closest('.addon-edit-row').remove()"
+                    class="p-2 rounded-xl text-slate-400 hover:text-red-600 hover:bg-red-50 cursor-pointer shrink-0">
+                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                </button>
+            `;
+            container.appendChild(row);
+        }
+
+        function addAddonEditRow() {
+            const newId = 'addon_' + Date.now();
+            appendAddonEditRow(newId, '', 0);
+            lucide.createIcons();
+        }
+
+        async function saveAddonsList() {
+            const rows = document.querySelectorAll('#addonsEditRows .addon-edit-row');
+            const updated = [];
+            rows.forEach((row, idx) => {
+                const name = row.querySelector('.addon-name-input').value.trim();
+                const weightKg = parseFloat(row.querySelector('.addon-weight-input').value) || 0;
+                if (name) {
+                    updated.push({ id: row.dataset.id || ('addon_' + Date.now() + '_' + idx), name, weightKg });
+                }
+            });
+            await fbPut('cylinder_addons', updated);
+            cylAddons = updated;
+            showToast("Комплектацію збережено!", "success");
+            closeModal('addonsEditModal');
+            if (activeCalcCylId) openRefillCalcModal(activeCalcCylId);
+        }
+
         function openEditFromCalc() {
             if (!activeCalcCylId) return;
+            pinActionMode = 'edit_cyl';
             document.getElementById('calcPinInput').value = '';
             document.getElementById('calcPinError').classList.add('hidden');
             closeModal('refillCalcModal');
@@ -592,6 +784,7 @@
 
         function openEditWithPin(cylId) {
             activeCalcCylId = cylId;
+            pinActionMode = 'edit_cyl';
             document.getElementById('calcPinInput').value = '';
             document.getElementById('calcPinError').classList.add('hidden');
             openModal('calcPinModal');
@@ -606,7 +799,11 @@
                 return;
             }
             closeModal('calcPinModal');
-            openEditCylinderModal(activeCalcCylId);
+            if (pinActionMode === 'edit_addons') {
+                openAddonsEditModal();
+            } else {
+                openEditCylinderModal(activeCalcCylId);
+            }
         }
 
         async function toggleCylinderCheck(cylId, idx) {
