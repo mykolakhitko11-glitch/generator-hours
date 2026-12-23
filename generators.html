@@ -159,94 +159,92 @@
                 </div>
             </section>
 
-            <!-- ЛІЧИЛЬНИКИ ГОДИН ТА 3 ШКАЛИ ОБСЛУГОВУВАННЯ (КОМПАКТНО, ГОРИЗОНТАЛЬНО) -->
-            <section class="relative bg-white rounded-3xl p-4 sm:p-5 shadow-sm border border-slate-200 space-y-3">
+            <!-- ЛІЧИЛЬНИКИ ГОДИН ТА 3 ШКАЛИ ОБСЛУГОВУВАННЯ -->
+            <section class="relative bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-slate-200 space-y-5">
                 <button type="button" onclick="openGenOilParamsModal()"
-                    class="absolute top-3.5 right-3.5 p-1.5 rounded-xl bg-slate-100 hover:bg-amber-100 text-slate-600 hover:text-amber-900 border border-slate-200 hover:border-amber-300 transition cursor-pointer"
+                    class="absolute top-4 right-4 p-2 rounded-xl bg-slate-100 hover:bg-amber-100 text-slate-600 hover:text-amber-900 border border-slate-200 hover:border-amber-300 transition cursor-pointer"
                     title="Змінити інтервал заміни масла">
                     <i data-lucide="settings" class="w-4 h-4"></i>
                 </button>
 
-                <div class="text-center">
-                    <div class="text-xs font-black uppercase tracking-wider text-slate-500 px-8">
+                <div class="text-center space-y-1 pt-1">
+                    <div class="text-xs sm:text-sm font-black uppercase tracking-wider text-slate-500 px-8">
                         РЕГЛАМЕНТ ОБСЛУГОВУВАННЯ
                     </div>
                 </div>
 
-                <!-- 3 ШКАЛИ ГОРИЗОНТАЛЬНО -->
-                <div class="grid grid-cols-3 gap-2 sm:gap-3">
+                <!-- 3 ШКАЛИ ЗВЕРХУ (ВЕРТИКАЛЬНО) -->
+                <div class="space-y-4">
                     <!-- Шкала 1: Заміна масла (20 год) -->
-                    <div class="bg-slate-50/70 rounded-2xl p-2 sm:p-2.5 border border-slate-100 space-y-1.5 flex flex-col justify-between">
-                        <div class="space-y-1">
-                            <div class="flex items-center justify-between gap-1 text-[10px] sm:text-xs font-extrabold">
-                                <span class="text-slate-800 truncate">🛢️ Масло</span>
-                                <span class="tabular-nums text-slate-900 shrink-0">
-                                    <span id="oilHoursText">0.0</span><span class="text-slate-400 font-bold">/<span id="oilLimitLabel">20.0</span></span>
-                                </span>
-                            </div>
-                            <div class="w-full h-2.5 bg-slate-200/70 rounded-full overflow-hidden">
-                                <div id="oilProgressBar" class="progress-fill h-full rounded-full bg-emerald-500" style="width: 0%"></div>
-                            </div>
-                            <div class="flex items-center justify-between gap-1 text-[9px] sm:text-[10px] font-bold">
-                                <span id="oilStatusLabel" class="text-emerald-700 truncate">Норма</span>
-                                <span id="oilRemainingLabel" class="text-slate-500 shrink-0">20.0г</span>
-                            </div>
+                    <div class="space-y-1.5">
+                        <div class="flex items-center justify-between gap-2 text-xs font-extrabold">
+                            <span class="text-slate-800">🛢️ Заміна масла</span>
+                            <span class="tabular-nums text-slate-900">
+                                <span id="oilHoursText">0.0</span> <span class="text-slate-400 font-bold">/ <span id="oilLimitLabel">20.0</span> год</span>
+                            </span>
                         </div>
-                        <button type="button" onclick="openServiceModal('oil')"
-                            class="w-full bg-slate-900 hover:bg-slate-800 active:scale-[0.98] text-white text-[10px] font-bold py-1.5 px-1.5 rounded-lg transition cursor-pointer whitespace-nowrap">
-                            🛢️ Заміна масла
-                        </button>
+                        <div class="w-full h-4 bg-slate-100 rounded-full overflow-hidden p-0.5 border border-slate-200">
+                            <div id="oilProgressBar" class="progress-fill h-full rounded-full bg-emerald-500" style="width: 0%"></div>
+                        </div>
+                        <div class="flex items-center justify-between text-[11px] font-bold">
+                            <span id="oilStatusLabel" class="text-emerald-700">Норма</span>
+                            <span id="oilRemainingLabel" class="text-slate-500">Залишилось 20.0 год</span>
+                        </div>
                     </div>
 
                     <!-- Шкала 2: Очистка свічки (80 год) -->
-                    <div class="bg-slate-50/70 rounded-2xl p-2 sm:p-2.5 border border-slate-100 space-y-1.5 flex flex-col justify-between">
-                        <div class="space-y-1">
-                            <div class="flex items-center justify-between gap-1 text-[10px] sm:text-xs font-extrabold">
-                                <span class="text-slate-800 truncate">⚡ Свічка</span>
-                                <span class="tabular-nums text-slate-900 shrink-0">
-                                    <span id="sparkHoursText">0.0</span><span class="text-slate-400 font-bold">/<span id="sparkLimitLabel">80.0</span></span>
-                                </span>
-                            </div>
-                            <div class="w-full h-2.5 bg-slate-200/70 rounded-full overflow-hidden">
-                                <div id="sparkProgressBar" class="progress-fill h-full rounded-full bg-emerald-500" style="width: 0%"></div>
-                            </div>
-                            <div class="flex items-center justify-between gap-1 text-[9px] sm:text-[10px] font-bold">
-                                <span id="sparkStatusLabel" class="text-emerald-700 truncate">Норма</span>
-                                <span id="sparkRemainingLabel" class="text-slate-500 shrink-0">80.0г</span>
-                            </div>
+                    <div class="space-y-1.5">
+                        <div class="flex items-center justify-between gap-2 text-xs font-extrabold">
+                            <span class="text-slate-800">⚡ Очистка свічки</span>
+                            <span class="tabular-nums text-slate-900">
+                                <span id="sparkHoursText">0.0</span> <span class="text-slate-400 font-bold">/ <span id="sparkLimitLabel">80.0</span> год</span>
+                            </span>
                         </div>
-                        <button type="button" onclick="openServiceModal('spark')"
-                            class="w-full bg-slate-900 hover:bg-slate-800 active:scale-[0.98] text-white text-[10px] font-bold py-1.5 px-1.5 rounded-lg transition cursor-pointer whitespace-nowrap">
-                            ⚡ Очистка свічки
-                        </button>
+                        <div class="w-full h-4 bg-slate-100 rounded-full overflow-hidden p-0.5 border border-slate-200">
+                            <div id="sparkProgressBar" class="progress-fill h-full rounded-full bg-emerald-500" style="width: 0%"></div>
+                        </div>
+                        <div class="flex items-center justify-between text-[11px] font-bold">
+                            <span id="sparkStatusLabel" class="text-emerald-700">Норма</span>
+                            <span id="sparkRemainingLabel" class="text-slate-500">Залишилось 80.0 год</span>
+                        </div>
                     </div>
 
                     <!-- Шкала 3: Очистка повітряного фільтра (100 год) -->
-                    <div class="bg-slate-50/70 rounded-2xl p-2 sm:p-2.5 border border-slate-100 space-y-1.5 flex flex-col justify-between">
-                        <div class="space-y-1">
-                            <div class="flex items-center justify-between gap-1 text-[10px] sm:text-xs font-extrabold">
-                                <span class="text-slate-800 truncate">💨 Фільтр</span>
-                                <span class="tabular-nums text-slate-900 shrink-0">
-                                    <span id="filterHoursText">0.0</span><span class="text-slate-400 font-bold">/<span id="filterLimitLabel">100.0</span></span>
-                                </span>
-                            </div>
-                            <div class="w-full h-2.5 bg-slate-200/70 rounded-full overflow-hidden">
-                                <div id="filterProgressBar" class="progress-fill h-full rounded-full bg-emerald-500" style="width: 0%"></div>
-                            </div>
-                            <div class="flex items-center justify-between gap-1 text-[9px] sm:text-[10px] font-bold">
-                                <span id="filterStatusLabel" class="text-emerald-700 truncate">Норма</span>
-                                <span id="filterRemainingLabel" class="text-slate-500 shrink-0">100.0г</span>
-                            </div>
+                    <div class="space-y-1.5">
+                        <div class="flex items-center justify-between gap-2 text-xs font-extrabold">
+                            <span class="text-slate-800">💨 Очистка повітряного фільтра</span>
+                            <span class="tabular-nums text-slate-900">
+                                <span id="filterHoursText">0.0</span> <span class="text-slate-400 font-bold">/ <span id="filterLimitLabel">100.0</span> год</span>
+                            </span>
                         </div>
-                        <button type="button" onclick="openServiceModal('filter')"
-                            class="w-full bg-slate-900 hover:bg-slate-800 active:scale-[0.98] text-white text-[10px] font-bold py-1.5 px-1.5 rounded-lg transition cursor-pointer whitespace-nowrap">
-                            💨 Очистка фільтра
-                        </button>
+                        <div class="w-full h-4 bg-slate-100 rounded-full overflow-hidden p-0.5 border border-slate-200">
+                            <div id="filterProgressBar" class="progress-fill h-full rounded-full bg-emerald-500" style="width: 0%"></div>
+                        </div>
+                        <div class="flex items-center justify-between text-[11px] font-bold">
+                            <span id="filterStatusLabel" class="text-emerald-700">Норма</span>
+                            <span id="filterRemainingLabel" class="text-slate-500">Залишилось 100.0 год</span>
+                        </div>
                     </div>
                 </div>
 
+                <!-- 3 КОМПАКТНІ КНОПКИ ПІД ШКАЛАМИ -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1">
+                    <button type="button" onclick="openServiceModal('oil')"
+                        class="flex items-center justify-center gap-1.5 bg-slate-900 hover:bg-slate-800 active:scale-[0.98] text-white text-[11px] font-bold px-3 py-2 rounded-xl shadow-xs transition cursor-pointer">
+                        <span>🛢️ Заміна масла</span>
+                    </button>
+                    <button type="button" onclick="openServiceModal('spark')"
+                        class="flex items-center justify-center gap-1.5 bg-slate-900 hover:bg-slate-800 active:scale-[0.98] text-white text-[11px] font-bold px-3 py-2 rounded-xl shadow-xs transition cursor-pointer">
+                        <span>⚡ Очистка свічки</span>
+                    </button>
+                    <button type="button" onclick="openServiceModal('filter')"
+                        class="flex items-center justify-center gap-1.5 bg-slate-900 hover:bg-slate-800 active:scale-[0.98] text-white text-[11px] font-bold px-3 py-2 rounded-xl shadow-xs transition cursor-pointer">
+                        <span>💨 Очистка фільтра</span>
+                    </button>
+                </div>
+
                 <!-- ТАБЛО ЗАГАЛЬНОГО ПРОБІГУ (Окремо програмний і Орно) -->
-                <div class="pt-2.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
                     <div class="flex items-center gap-2 text-xs font-extrabold text-slate-600 uppercase tracking-wider">
                         <i data-lucide="gauge" class="w-4 h-4 text-slate-400"></i>
                         <span>Загальний пробіг</span>
@@ -255,18 +253,18 @@
                         <div class="px-2.5 py-1 rounded-xl bg-indigo-50 text-indigo-800 border border-indigo-200 text-xs font-black tabular-nums" title="Окремий лічильник Орно">
                             Орно: <span id="ornoTotalBadge">0:00</span>
                         </div>
-                        <div class="px-3.5 py-1 rounded-xl bg-slate-900 text-amber-400 text-sm font-black tabular-nums shadow-xs">
+                        <div class="px-3.5 py-1.5 rounded-xl bg-slate-900 text-amber-400 text-sm sm:text-base font-black tabular-nums shadow-xs">
                             <span id="lifetimeHoursBig">0.0</span> <span class="text-xs font-bold text-slate-300">год</span>
                         </div>
                     </div>
                 </div>
 
-                <div id="oilAlertBox" class="hidden rounded-2xl p-3 space-y-1 transition-all">
-                    <div class="flex items-start gap-2.5">
-                        <i id="oilAlertIcon" data-lucide="alert-triangle" class="w-5 h-5 shrink-0 mt-0.5"></i>
-                        <div class="space-y-0.5 flex-1">
-                            <h4 id="oilAlertTitle" class="text-xs font-black"></h4>
-                            <p id="oilAlertDesc" class="text-[11px] font-medium leading-relaxed"></p>
+                <div id="oilAlertBox" class="hidden rounded-2xl p-4 space-y-2 transition-all">
+                    <div class="flex items-start gap-3">
+                        <i id="oilAlertIcon" data-lucide="alert-triangle" class="w-6 h-6 shrink-0 mt-0.5"></i>
+                        <div class="space-y-1 flex-1">
+                            <h4 id="oilAlertTitle" class="text-sm font-black"></h4>
+                            <p id="oilAlertDesc" class="text-xs font-medium leading-relaxed"></p>
                         </div>
                     </div>
                 </div>
@@ -287,7 +285,7 @@
 
     <footer class="max-w-2xl w-full mx-auto px-4 pt-6 pb-2 flex justify-center">
         <span id="appVersionBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-200/80 text-slate-500 text-[11px] font-bold tracking-wider select-none">
-            ТехОблік • v21
+            ТехОблік • v22
         </span>
     </footer>
 
@@ -788,21 +786,21 @@
 
             if (hours >= limit) {
                 bar.className = "progress-fill h-full rounded-full bg-red-600";
-                statusEl.className = "text-red-600 font-black animate-pulse truncate";
+                statusEl.className = "text-red-600 font-black animate-pulse";
                 statusEl.textContent = critText;
-                remEl.textContent = `+${(hours - limit).toFixed(1)}г`;
+                remEl.textContent = `Переліміт +${(hours - limit).toFixed(1)} год`;
                 return 2;
             } else if (hours >= warnAt) {
                 bar.className = "progress-fill h-full rounded-full bg-amber-500";
-                statusEl.className = "text-amber-700 font-extrabold truncate";
+                statusEl.className = "text-amber-700 font-extrabold";
                 statusEl.textContent = warnText;
-                remEl.textContent = `${(limit - hours).toFixed(1)}г`;
+                remEl.textContent = `Залишилось ${(limit - hours).toFixed(1)} год`;
                 return 1;
             } else {
                 bar.className = "progress-fill h-full rounded-full bg-emerald-500";
-                statusEl.className = "text-emerald-700 font-bold truncate";
+                statusEl.className = "text-emerald-700 font-bold";
                 statusEl.textContent = okText;
-                remEl.textContent = `${(limit - hours).toFixed(1)}г`;
+                remEl.textContent = `Залишилось ${(limit - hours).toFixed(1)} год`;
                 return 0;
             }
         }
@@ -823,9 +821,9 @@
             document.getElementById('lifetimeHoursBig').textContent = totalLifetimeHours.toFixed(1);
             document.getElementById('ornoTotalBadge').textContent = hoursToClock(getOrnoTotalHours(loc));
 
-            const oilLevel = updateSingleBar(oilHours, specs.limitHours, specs.warnHours, 'oilHoursText', 'oilLimitLabel', 'oilProgressBar', 'oilStatusLabel', 'oilRemainingLabel', 'Норма', 'Скоро ТО', 'КРИТИЧНО');
-            const sparkLevel = updateSingleBar(sparkHours, SPARK_LIMIT_HOURS, SPARK_LIMIT_HOURS * 0.8, 'sparkHoursText', 'sparkLimitLabel', 'sparkProgressBar', 'sparkStatusLabel', 'sparkRemainingLabel', 'Норма', 'Скоро ТО', 'КРИТИЧНО');
-            const filterLevel = updateSingleBar(filterHours, FILTER_LIMIT_HOURS, FILTER_LIMIT_HOURS * 0.8, 'filterHoursText', 'filterLimitLabel', 'filterProgressBar', 'filterStatusLabel', 'filterRemainingLabel', 'Норма', 'Скоро ТО', 'КРИТИЧНО');
+            const oilLevel = updateSingleBar(oilHours, specs.limitHours, specs.warnHours, 'oilHoursText', 'oilLimitLabel', 'oilProgressBar', 'oilStatusLabel', 'oilRemainingLabel', 'Норма', '⚠️ Скоро заміна масла', '🚨 ПОТРІБНА ЗАМІНА МАСЛА');
+            const sparkLevel = updateSingleBar(sparkHours, SPARK_LIMIT_HOURS, SPARK_LIMIT_HOURS * 0.8, 'sparkHoursText', 'sparkLimitLabel', 'sparkProgressBar', 'sparkStatusLabel', 'sparkRemainingLabel', 'Норма', '⚠️ Скоро очистка свічки', '🚨 ПОТРІБНА ОЧИСТКА СВІЧКИ');
+            const filterLevel = updateSingleBar(filterHours, FILTER_LIMIT_HOURS, FILTER_LIMIT_HOURS * 0.8, 'filterHoursText', 'filterLimitLabel', 'filterProgressBar', 'filterStatusLabel', 'filterRemainingLabel', 'Норма', '⚠️ Скоро очистка фільтра', '🚨 ПОТРІБНА ОЧИСТКА ФІЛЬТРА');
 
             // Колір кнопки «ЗАПУСТИТИ ГЕНЕРАТОР»
             const worstLevel = Math.max(oilLevel, sparkLevel, filterLevel);
@@ -847,12 +845,12 @@
             if (filterLevel === 2) alertMessages.push(`повітряний фільтр (${filterHours.toFixed(1)}/${FILTER_LIMIT_HOURS} год)`);
 
             if (worstLevel === 2) {
-                alertBox.className = "rounded-2xl p-3 bg-red-600 text-white";
+                alertBox.className = "rounded-2xl p-4 bg-red-600 text-white";
                 document.getElementById('oilAlertTitle').textContent = "УВАГА! Потрібне обслуговування!";
                 document.getElementById('oilAlertDesc').textContent = `Перевищено ліміт: ${alertMessages.join(', ')}.`;
                 alertBox.classList.remove('hidden');
             } else if (worstLevel === 1) {
-                alertBox.className = "rounded-2xl p-3 bg-amber-50 border border-amber-300 text-amber-950";
+                alertBox.className = "rounded-2xl p-4 bg-amber-50 border border-amber-300 text-amber-950";
                 document.getElementById('oilAlertTitle').textContent = "Скоро планове ТО";
                 document.getElementById('oilAlertDesc').textContent = "Один або кілька інтервалів наближаються до ліміту (80%+).";
                 alertBox.classList.remove('hidden');
@@ -938,7 +936,6 @@
         }
 
         function handleOrnoTimeInput(input) {
-            // Залишаємо тільки цифри і двокрапку
             let val = input.value.replace(/[^\d:]/g, '');
             const digitsOnly = val.replace(/:/g, '');
             if (!val.includes(':') && digitsOnly.length >= 3) {
