@@ -133,6 +133,12 @@
                 </div>
 
                 <div id="cardBottomActions" class="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-center gap-2">
+                    <button type="button" onclick="openOrnoModal()"
+                        class="inline-flex items-center gap-1.5 bg-indigo-50 hover:bg-indigo-100 active:scale-[0.98] text-indigo-800 text-xs font-extrabold px-3.5 py-2 rounded-xl border border-indigo-200 transition cursor-pointer">
+                        <i data-lucide="gauge" class="w-4 h-4 text-indigo-600"></i>
+                        <span>Ввести дані з орно</span>
+                    </button>
+
                     <button type="button" onclick="openManualAddModal()"
                         class="inline-flex items-center gap-1.5 bg-slate-100 hover:bg-slate-200 active:scale-[0.98] text-slate-800 text-xs font-extrabold px-3.5 py-2 rounded-xl border border-slate-200 transition cursor-pointer">
                         <i data-lucide="clock-4" class="w-4 h-4 text-amber-600"></i>
@@ -153,40 +159,88 @@
                 </div>
             </section>
 
-            <!-- ЛІЧИЛЬНИК ГОДИН ТА ІНТЕРВАЛ ЗАМІНИ МАСЛА -->
-            <section class="relative bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-slate-200 space-y-4">
+            <!-- ЛІЧИЛЬНИКИ ГОДИН ТА 3 ШКАЛИ ОБСЛУГОВУВАННЯ -->
+            <section class="relative bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-slate-200 space-y-5">
                 <button type="button" onclick="openGenOilParamsModal()"
                     class="absolute top-4 right-4 p-2 rounded-xl bg-slate-100 hover:bg-amber-100 text-slate-600 hover:text-amber-900 border border-slate-200 hover:border-amber-300 transition cursor-pointer"
                     title="Змінити інтервал заміни масла">
                     <i data-lucide="settings" class="w-4 h-4"></i>
                 </button>
 
-                <div class="text-center space-y-2 pt-1">
+                <div class="text-center space-y-1 pt-1">
                     <div class="text-xs sm:text-sm font-black uppercase tracking-wider text-slate-500 px-8">
-                        НАПРАЦЬОВАНО ПІСЛЯ ЗАМІНИ МАСЛА
-                    </div>
-
-                    <div class="flex items-baseline justify-center gap-2 py-1">
-                        <span id="totalHoursBig" class="text-4xl sm:text-5xl font-black text-slate-900 tabular-nums">0.0</span>
-                        <span class="text-lg font-bold text-slate-400">/ <span id="oilLimitLabel">20.0</span> год</span>
-                    </div>
-
-                    <div class="pt-1">
-                        <button type="button" onclick="openOilChangeModal()"
-                            class="inline-flex items-center gap-2 bg-slate-900 hover:bg-slate-800 active:scale-[0.98] text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-sm transition cursor-pointer">
-                            <span>🛢️ Заміна масла виконана</span>
-                        </button>
+                        РЕГЛАМЕНТ ОБСЛУГОВУВАННЯ
                     </div>
                 </div>
 
-                <div class="space-y-2">
-                    <div class="flex items-center justify-between text-xs font-bold">
-                        <span id="progressStatusLabel" class="text-emerald-700">Норма</span>
-                        <span id="remainingHoursLabel" class="text-slate-600">Залишилось 20.0 год</span>
+                <!-- 3 ШКАЛИ ЗВЕРХУ -->
+                <div class="space-y-4">
+                    <!-- Шкала 1: Заміна масла (20 год) -->
+                    <div class="space-y-1.5">
+                        <div class="flex items-center justify-between gap-2 text-xs font-extrabold">
+                            <span class="text-slate-800">🛢️ Заміна масла</span>
+                            <span class="tabular-nums text-slate-900">
+                                <span id="oilHoursText">0.0</span> <span class="text-slate-400 font-bold">/ <span id="oilLimitLabel">20.0</span> год</span>
+                            </span>
+                        </div>
+                        <div class="w-full h-4 bg-slate-100 rounded-full overflow-hidden p-0.5 border border-slate-200">
+                            <div id="oilProgressBar" class="progress-fill h-full rounded-full bg-emerald-500" style="width: 0%"></div>
+                        </div>
+                        <div class="flex items-center justify-between text-[11px] font-bold">
+                            <span id="oilStatusLabel" class="text-emerald-700">Норма</span>
+                            <span id="oilRemainingLabel" class="text-slate-500">Залишилось 20.0 год</span>
+                        </div>
                     </div>
-                    <div class="w-full h-5 bg-slate-100 rounded-full overflow-hidden p-1 border border-slate-200">
-                        <div id="oilProgressBar" class="progress-fill h-full rounded-full bg-emerald-500" style="width: 0%"></div>
+
+                    <!-- Шкала 2: Очистка свічки (80 год) -->
+                    <div class="space-y-1.5">
+                        <div class="flex items-center justify-between gap-2 text-xs font-extrabold">
+                            <span class="text-slate-800">⚡ Очистка свічки</span>
+                            <span class="tabular-nums text-slate-900">
+                                <span id="sparkHoursText">0.0</span> <span class="text-slate-400 font-bold">/ <span id="sparkLimitLabel">80.0</span> год</span>
+                            </span>
+                        </div>
+                        <div class="w-full h-4 bg-slate-100 rounded-full overflow-hidden p-0.5 border border-slate-200">
+                            <div id="sparkProgressBar" class="progress-fill h-full rounded-full bg-emerald-500" style="width: 0%"></div>
+                        </div>
+                        <div class="flex items-center justify-between text-[11px] font-bold">
+                            <span id="sparkStatusLabel" class="text-emerald-700">Норма</span>
+                            <span id="sparkRemainingLabel" class="text-slate-500">Залишилось 80.0 год</span>
+                        </div>
                     </div>
+
+                    <!-- Шкала 3: Очистка повітряного фільтра (100 год) -->
+                    <div class="space-y-1.5">
+                        <div class="flex items-center justify-between gap-2 text-xs font-extrabold">
+                            <span class="text-slate-800">💨 Очистка повітряного фільтра</span>
+                            <span class="tabular-nums text-slate-900">
+                                <span id="filterHoursText">0.0</span> <span class="text-slate-400 font-bold">/ <span id="filterLimitLabel">100.0</span> год</span>
+                            </span>
+                        </div>
+                        <div class="w-full h-4 bg-slate-100 rounded-full overflow-hidden p-0.5 border border-slate-200">
+                            <div id="filterProgressBar" class="progress-fill h-full rounded-full bg-emerald-500" style="width: 0%"></div>
+                        </div>
+                        <div class="flex items-center justify-between text-[11px] font-bold">
+                            <span id="filterStatusLabel" class="text-emerald-700">Норма</span>
+                            <span id="filterRemainingLabel" class="text-slate-500">Залишилось 100.0 год</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3 КНОПКИ ПІД ШКАЛАМИ -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1">
+                    <button type="button" onclick="openServiceModal('oil')"
+                        class="flex items-center justify-center gap-1.5 bg-slate-900 hover:bg-slate-800 active:scale-[0.98] text-white text-[11px] font-bold px-3 py-2.5 rounded-xl shadow-xs transition cursor-pointer">
+                        <span>🛢️ Заміна масла виконана</span>
+                    </button>
+                    <button type="button" onclick="openServiceModal('spark')"
+                        class="flex items-center justify-center gap-1.5 bg-slate-900 hover:bg-slate-800 active:scale-[0.98] text-white text-[11px] font-bold px-3 py-2.5 rounded-xl shadow-xs transition cursor-pointer">
+                        <span>⚡ Очистка свічки виконана</span>
+                    </button>
+                    <button type="button" onclick="openServiceModal('filter')"
+                        class="flex items-center justify-center gap-1.5 bg-slate-900 hover:bg-slate-800 active:scale-[0.98] text-white text-[11px] font-bold px-3 py-2.5 rounded-xl shadow-xs transition cursor-pointer">
+                        <span>💨 Очистка фільтра виконана</span>
+                    </button>
                 </div>
 
                 <!-- ТАБЛО ЗАГАЛЬНОГО ПРОБІГУ (НЕ ОБНУЛЯЄТЬСЯ) -->
@@ -200,7 +254,7 @@
                     </div>
                 </div>
 
-                <div id="oilAlertBox" class="hidden rounded-2xl p-4 space-y-3 transition-all">
+                <div id="oilAlertBox" class="hidden rounded-2xl p-4 space-y-2 transition-all">
                     <div class="flex items-start gap-3">
                         <i id="oilAlertIcon" data-lucide="alert-triangle" class="w-6 h-6 shrink-0 mt-0.5"></i>
                         <div class="space-y-1 flex-1">
@@ -226,9 +280,48 @@
 
     <footer class="max-w-2xl w-full mx-auto px-4 pt-6 pb-2 flex justify-center">
         <span id="appVersionBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-200/80 text-slate-500 text-[11px] font-bold tracking-wider select-none">
-            ТехОблік • v17
+            ТехОблік • v20
         </span>
     </footer>
+
+    <!-- МОДАЛЬНЕ ВІКНО: Ввести дані з орно -->
+    <div id="ornoModal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <h3 class="font-extrabold text-base text-slate-900 flex items-center gap-2">
+                    <i data-lucide="gauge" class="w-5 h-5 text-indigo-600"></i>
+                    <span>Ввести дані з орно</span>
+                </h3>
+                <button type="button" onclick="closeModal('ornoModal')" class="p-1.5 rounded-xl text-slate-400 hover:bg-slate-100 cursor-pointer"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <div class="bg-indigo-50 border border-indigo-200 rounded-2xl p-3 text-xs font-bold text-indigo-900 flex items-center justify-between">
+                <span>Попереднє збережене значення:</span>
+                <span id="ornoPrevValueLabel" class="text-sm font-black tabular-nums">0.0 год</span>
+            </div>
+            <form onsubmit="submitOrnoHours(event)" class="space-y-3.5">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Хто вніс дані? <span class="text-red-500">*</span></label>
+                    <input type="text" id="ornoTeacherName" required placeholder="Ім'я та по батькові"
+                        class="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Поточне показання на лічильнику / орно (год) <span class="text-red-500">*</span></label>
+                    <input type="number" step="0.1" min="0" id="ornoNewValueInput" required oninput="updateOrnoDiffPreview()" placeholder="Напр.: 125.5"
+                        class="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-base font-black tabular-nums focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <p id="ornoDiffHint" class="text-[11px] font-bold text-indigo-700 mt-1.5"></p>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Коментар (необов'язково)</label>
+                    <input type="text" id="ornoNoteInput" placeholder="Напр.: З механічного лічильника"
+                        class="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+                <div class="flex gap-2.5 pt-1">
+                    <button type="button" onclick="closeModal('ornoModal')" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm py-3 rounded-xl cursor-pointer">Скасувати</button>
+                    <button type="submit" class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm py-3 rounded-xl shadow-sm cursor-pointer">Зберегти</button>
+                </div>
+            </form>
+        </div>
+    </div>
 
     <!-- МОДАЛЬНЕ ВІКНО: Параметри регламенту генератора -->
     <div id="genOilParamsModal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
@@ -298,23 +391,23 @@
         </div>
     </div>
 
-    <!-- МОДАЛЬНЕ ВІКНО: Заміна масла виконана -->
-    <div id="oilChangeModal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <!-- МОДАЛЬНЕ ВІКНО: Виконання ТО (масло / свічка / фільтр) -->
+    <div id="serviceModal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
         <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4">
             <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-                <h3 class="font-extrabold text-base text-slate-900">🛢️ Підтвердження заміни масла</h3>
-                <button type="button" onclick="closeModal('oilChangeModal')" class="p-1.5 rounded-xl text-slate-400 hover:bg-slate-100 cursor-pointer"><i data-lucide="x" class="w-5 h-5"></i></button>
+                <h3 id="serviceModalTitle" class="font-extrabold text-base text-slate-900">🛢️ Підтвердження ТО</h3>
+                <button type="button" onclick="closeModal('serviceModal')" class="p-1.5 rounded-xl text-slate-400 hover:bg-slate-100 cursor-pointer"><i data-lucide="x" class="w-5 h-5"></i></button>
             </div>
-            <p id="oilChangeModalDesc" class="text-xs text-slate-600 leading-relaxed"></p>
-            <form onsubmit="confirmOilChange(event)" class="space-y-4">
+            <p id="serviceModalDesc" class="text-xs text-slate-600 leading-relaxed"></p>
+            <form onsubmit="confirmServiceAction(event)" class="space-y-4">
                 <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1.5">Хто замінив масло? <span class="text-red-500">*</span></label>
-                    <input type="text" id="oilChangerName" required placeholder="Введіть ім'я"
+                    <label id="serviceUserLabel" class="block text-xs font-bold text-slate-700 mb-1.5">Хто виконав? <span class="text-red-500">*</span></label>
+                    <input type="text" id="serviceUserName" required placeholder="Введіть ім'я"
                         class="w-full px-4 py-3 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-amber-500">
                 </div>
                 <div class="flex gap-2.5 pt-1">
-                    <button type="button" onclick="closeModal('oilChangeModal')" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm py-3 rounded-xl cursor-pointer">Скасувати</button>
-                    <button type="submit" id="confirmOilBtn" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm py-3 rounded-xl shadow-sm cursor-pointer">Обнулити лічильник</button>
+                    <button type="button" onclick="closeModal('serviceModal')" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm py-3 rounded-xl cursor-pointer">Скасувати</button>
+                    <button type="submit" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm py-3 rounded-xl shadow-sm cursor-pointer">Обнулити лічильник</button>
                 </div>
             </form>
         </div>
@@ -429,7 +522,7 @@
     <div id="deleteLogModal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
         <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl space-y-4">
             <h3 class="font-extrabold text-base text-slate-900">Видалити запис з історії?</h3>
-            <p class="text-xs text-slate-600">Якщо це запис про роботу, його тривалість відніметься від лічильника.</p>
+            <p class="text-xs text-slate-600">Якщо це запис про роботу, його тривалість відніметься від лічильників.</p>
             <div class="flex gap-2.5 pt-1">
                 <button type="button" onclick="closeModal('deleteLogModal')" class="flex-1 bg-slate-100 text-slate-700 font-bold text-sm py-2.5 rounded-xl cursor-pointer">Скасувати</button>
                 <button type="button" id="confirmDeleteLogBtn" class="flex-1 bg-red-600 text-white font-bold text-sm py-2.5 rounded-xl cursor-pointer">Видалити</button>
@@ -457,22 +550,34 @@
 
     <script src="common.js?v=17"></script>
     <script>
+        const SPARK_LIMIT_HOURS = 80;
+        const FILTER_LIMIT_HOURS = 100;
+
         let generatorsMap = {};
         let selectedGenGroup = localStorage.getItem('gen_selected_group') || 'kyiv';
         let selectedLocationId = localStorage.getItem('gen_selected_location') || null;
         let isFetching = false;
         let pendingDeleteLogId = null;
+        let activeServiceType = 'oil'; // 'oil' | 'spark' | 'filter'
 
         function calcLifetimeHoursFromLogs(loc) {
             if (loc && typeof loc.totalLifetimeHours === 'number') {
                 return loc.totalLifetimeHours;
             }
             return Object.values((loc && loc.logs) || {}).reduce((sum, item) => {
-                if (item.type === 'run' || item.type === 'manual') {
+                if (item.type === 'run' || item.type === 'manual' || item.type === 'orno') {
                     return sum + (item.durationHours || 0);
                 }
                 return sum;
             }, 0);
+        }
+
+        function getSparkHours(loc) {
+            return (loc && typeof loc.sparkHours === 'number') ? loc.sparkHours : calcLifetimeHoursFromLogs(loc);
+        }
+
+        function getFilterHours(loc) {
+            return (loc && typeof loc.filterHours === 'number') ? loc.filterHours : calcLifetimeHoursFromLogs(loc);
         }
 
         window.onload = async function () {
@@ -622,9 +727,40 @@
                 let dot = `<span class="w-2 h-2 rounded-full bg-slate-300 shrink-0"></span>`;
                 if (loc.activeSession) dot = `<span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping shrink-0"></span>`;
                 else if (totalH >= specs.limitHours) dot = `<span class="w-2 h-2 rounded-full bg-red-500 shrink-0"></span>`;
+                else if (totalH >= specs.warnHours) dot = `<span class="w-2 h-2 rounded-full bg-amber-400 shrink-0"></span>`;
                 btn.innerHTML = `<span class="flex items-center gap-1.5 min-w-0">${dot}<span class="truncate">${escapeHtml(loc.name)}</span></span><span class="opacity-75 text-[11px]">(${totalH.toFixed(1)}г)</span>`;
                 container.appendChild(btn);
             });
+        }
+
+        function updateSingleBar(hours, limit, warnAt, textId, limitId, barId, statusId, remId, okText, warnText, critText) {
+            document.getElementById(textId).textContent = hours.toFixed(1);
+            document.getElementById(limitId).textContent = limit.toFixed(1);
+            const pct = Math.min(100, (hours / limit) * 100);
+            const bar = document.getElementById(barId);
+            const statusEl = document.getElementById(statusId);
+            const remEl = document.getElementById(remId);
+            bar.style.width = `${pct}%`;
+
+            if (hours >= limit) {
+                bar.className = "progress-fill h-full rounded-full bg-red-600";
+                statusEl.className = "text-red-600 font-black animate-pulse";
+                statusEl.textContent = critText;
+                remEl.textContent = `Переліміт +${(hours - limit).toFixed(1)} год`;
+                return 2; // critical
+            } else if (hours >= warnAt) {
+                bar.className = "progress-fill h-full rounded-full bg-amber-500";
+                statusEl.className = "text-amber-700 font-extrabold";
+                statusEl.textContent = warnText;
+                remEl.textContent = `Залишилось ${(limit - hours).toFixed(1)} год`;
+                return 1; // warning
+            } else {
+                bar.className = "progress-fill h-full rounded-full bg-emerald-500";
+                statusEl.className = "text-emerald-700 font-bold";
+                statusEl.textContent = okText;
+                remEl.textContent = `Залишилось ${(limit - hours).toFixed(1)} год`;
+                return 0; // ok
+            }
         }
 
         function updateLiveTimerAndProgress(loc) {
@@ -635,44 +771,48 @@
                 document.getElementById('liveStopwatch').textContent = formatHMS(activeElapsedMs);
             }
             const liveHours = activeElapsedMs / 3600000;
-            const totalCurrentHours = (typeof loc.accumulatedHours === 'number' ? loc.accumulatedHours : 0) + liveHours;
-            document.getElementById('totalHoursBig').textContent = totalCurrentHours.toFixed(1);
-            document.getElementById('oilLimitLabel').textContent = specs.limitHours.toFixed(1);
-
+            const oilHours = (typeof loc.accumulatedHours === 'number' ? loc.accumulatedHours : 0) + liveHours;
+            const sparkHours = getSparkHours(loc) + liveHours;
+            const filterHours = getFilterHours(loc) + liveHours;
             const totalLifetimeHours = calcLifetimeHoursFromLogs(loc) + liveHours;
+
             document.getElementById('lifetimeHoursBig').textContent = totalLifetimeHours.toFixed(1);
 
-            const pct = Math.min(100, (totalCurrentHours / specs.limitHours) * 100);
-            const bar = document.getElementById('oilProgressBar');
-            const statusLabel = document.getElementById('progressStatusLabel');
-            const remLabel = document.getElementById('remainingHoursLabel');
-            const alertBox = document.getElementById('oilAlertBox');
-            bar.style.width = `${pct}%`;
+            const oilLevel = updateSingleBar(oilHours, specs.limitHours, specs.warnHours, 'oilHoursText', 'oilLimitLabel', 'oilProgressBar', 'oilStatusLabel', 'oilRemainingLabel', 'Норма', '⚠️ Скоро заміна масла', '🚨 ПОТРІБНА ЗАМІНА МАСЛА');
+            const sparkLevel = updateSingleBar(sparkHours, SPARK_LIMIT_HOURS, SPARK_LIMIT_HOURS * 0.8, 'sparkHoursText', 'sparkLimitLabel', 'sparkProgressBar', 'sparkStatusLabel', 'sparkRemainingLabel', 'Норма', '⚠️ Скоро очистка свічки', '🚨 ПОТРІБНА ОЧИСТКА СВІЧКИ');
+            const filterLevel = updateSingleBar(filterHours, FILTER_LIMIT_HOURS, FILTER_LIMIT_HOURS * 0.8, 'filterHoursText', 'filterLimitLabel', 'filterProgressBar', 'filterStatusLabel', 'filterRemainingLabel', 'Норма', '⚠️ Скоро очистка фільтра', '🚨 ПОТРІБНА ОЧИСТКА ФІЛЬТРА');
 
-            if (totalCurrentHours >= specs.limitHours) {
-                bar.className = "progress-fill h-full rounded-full bg-red-600";
-                statusLabel.className = "text-red-600 font-black animate-pulse";
-                statusLabel.textContent = "🚨 КРИТИЧНО! ПОТРІБНА ЗАМІНА МАСЛА";
-                remLabel.textContent = `Переліміт +${(totalCurrentHours - specs.limitHours).toFixed(1)} год`;
+            // Колір кнопки «ЗАПУСТИТИ ГЕНЕРАТОР»
+            const worstLevel = Math.max(oilLevel, sparkLevel, filterLevel);
+            const startBtn = document.getElementById('startBtn');
+            if (startBtn) {
+                if (worstLevel === 2) {
+                    startBtn.className = "w-full bg-red-600 hover:bg-red-700 active:scale-[0.99] text-white font-black text-base sm:text-lg py-4 px-6 rounded-2xl shadow-lg shadow-red-600/25 flex items-center justify-center gap-3 transition cursor-pointer";
+                } else if (worstLevel === 1) {
+                    startBtn.className = "w-full bg-amber-500 hover:bg-amber-600 active:scale-[0.99] text-slate-950 font-black text-base sm:text-lg py-4 px-6 rounded-2xl shadow-lg shadow-amber-500/25 flex items-center justify-center gap-3 transition cursor-pointer";
+                } else {
+                    startBtn.className = "w-full bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-black text-base sm:text-lg py-4 px-6 rounded-2xl shadow-lg shadow-emerald-600/20 flex items-center justify-center gap-3 transition cursor-pointer";
+                }
+            }
+
+            // Блок попередження
+            const alertBox = document.getElementById('oilAlertBox');
+            const alertMessages = [];
+            if (oilLevel === 2) alertMessages.push(`масло (${oilHours.toFixed(1)}/${specs.limitHours.toFixed(1)} год)`);
+            if (sparkLevel === 2) alertMessages.push(`свічка (${sparkHours.toFixed(1)}/${SPARK_LIMIT_HOURS} год)`);
+            if (filterLevel === 2) alertMessages.push(`повітряний фільтр (${filterHours.toFixed(1)}/${FILTER_LIMIT_HOURS} год)`);
+
+            if (worstLevel === 2) {
                 alertBox.className = "rounded-2xl p-4 bg-red-600 text-white";
-                document.getElementById('oilAlertTitle').textContent = `УВАГА! Досягнуто ліміт ${specs.limitHours.toFixed(1)} год!`;
-                document.getElementById('oilAlertDesc').textContent = "Терміново замініть масло в генераторі.";
+                document.getElementById('oilAlertTitle').textContent = "УВАГА! Потрібне обслуговування!";
+                document.getElementById('oilAlertDesc').textContent = `Перевищено ліміт: ${alertMessages.join(', ')}.`;
                 alertBox.classList.remove('hidden');
-            } else if (totalCurrentHours >= specs.warnHours) {
-                const left = specs.limitHours - totalCurrentHours;
-                bar.className = "progress-fill h-full rounded-full bg-amber-500";
-                statusLabel.className = "text-amber-700 font-extrabold";
-                statusLabel.textContent = "⚠️ Скоро заміна масла";
-                remLabel.textContent = `Залишилось ${left.toFixed(1)} год`;
+            } else if (worstLevel === 1) {
                 alertBox.className = "rounded-2xl p-4 bg-amber-50 border border-amber-300 text-amber-950";
-                document.getElementById('oilAlertTitle').textContent = "Скоро заміна масла";
-                document.getElementById('oilAlertDesc').textContent = `Залишилось ${left.toFixed(1)} год.`;
+                document.getElementById('oilAlertTitle').textContent = "Скоро планове ТО";
+                document.getElementById('oilAlertDesc').textContent = "Один або кілька інтервалів наближаються до ліміту (80%+).";
                 alertBox.classList.remove('hidden');
             } else {
-                bar.className = "progress-fill h-full rounded-full bg-emerald-500";
-                statusLabel.className = "text-emerald-700 font-bold";
-                statusLabel.textContent = "Норма";
-                remLabel.textContent = `Залишилось ${(specs.limitHours - totalCurrentHours).toFixed(1)} год`;
                 alertBox.classList.add('hidden');
             }
         }
@@ -685,13 +825,21 @@
             listEl.innerHTML = '';
             logItems.forEach(item => {
                 const card = document.createElement('div');
-                if (item.type === 'oil_change') {
+                if (item.type === 'oil_change' || item.type === 'spark_clean' || item.type === 'filter_clean') {
+                    const labels = {
+                        oil_change: '🛢️ ЗАМІНА МАСЛА',
+                        spark_clean: '⚡ ОЧИСТКА СВІЧКИ',
+                        filter_clean: '💨 ОЧИСТКА ФІЛЬТРА'
+                    };
                     card.className = "p-3.5 rounded-2xl bg-emerald-50/80 border border-emerald-200 flex items-center justify-between gap-3";
-                    card.innerHTML = `<div class="space-y-1 min-w-0"><div class="flex flex-wrap items-center gap-2"><span class="text-[11px] font-extrabold bg-emerald-600 text-white px-2 py-0.5 rounded-md">🛢️ ЗАМІНА МАСЛА</span><span class="text-xs font-extrabold">${escapeHtml(item.user)}</span><span class="text-[11px] text-slate-400">${formatDateTime(item.timestamp)}</span></div><p class="text-xs text-emerald-900">Обнулено (було ${(item.previousHours || 0).toFixed(1)} год)</p></div><button onclick="askDeleteLog('${item.id}')" class="text-slate-400 hover:text-red-600 p-1.5"><i data-lucide="trash-2" class="w-4 h-4"></i></button>`;
+                    card.innerHTML = `<div class="space-y-1 min-w-0"><div class="flex flex-wrap items-center gap-2"><span class="text-[11px] font-extrabold bg-emerald-600 text-white px-2 py-0.5 rounded-md">${labels[item.type]}</span><span class="text-xs font-extrabold">${escapeHtml(item.user)}</span><span class="text-[11px] text-slate-400">${formatDateTime(item.timestamp)}</span></div><p class="text-xs text-emerald-900">Обнулено (було ${(item.previousHours || 0).toFixed(1)} год)</p></div><button onclick="askDeleteLog('${item.id}')" class="text-slate-400 hover:text-red-600 p-1.5"><i data-lucide="trash-2" class="w-4 h-4"></i></button>`;
                 } else {
+                    const tag = item.type === 'orno'
+                        ? `<span class="text-[11px] font-extrabold bg-indigo-600 text-white px-2 py-0.5 rounded-md">ОРНО</span>`
+                        : '';
                     const range = item.startedAt && item.stoppedAt ? `${formatTimeOnly(item.startedAt)} → ${formatTimeOnly(item.stoppedAt)}` : (item.note || 'Ручний запис');
                     card.className = "p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center justify-between gap-3";
-                    card.innerHTML = `<div class="space-y-1 min-w-0"><div class="flex flex-wrap items-center gap-2"><span class="text-xs font-black bg-slate-900 text-amber-400 px-2.5 py-0.5 rounded-md">+${formatDurationShort(item.durationHours || 0)}</span><span class="text-xs font-bold truncate">${escapeHtml(item.user)}</span><span class="text-[11px] text-slate-400">${formatDateOnly(item.timestamp)}</span></div><p class="text-xs text-slate-600">${escapeHtml(range)}${typeof item.totalAfter === 'number' ? ` • Разом: <strong>${item.totalAfter.toFixed(1)} год</strong>` : ''}</p></div><button onclick="askDeleteLog('${item.id}')" class="text-slate-400 hover:text-red-600 p-1.5"><i data-lucide="trash-2" class="w-4 h-4"></i></button>`;
+                    card.innerHTML = `<div class="space-y-1 min-w-0"><div class="flex flex-wrap items-center gap-2">${tag}<span class="text-xs font-black bg-slate-900 text-amber-400 px-2.5 py-0.5 rounded-md">+${formatDurationShort(item.durationHours || 0)}</span><span class="text-xs font-bold truncate">${escapeHtml(item.user)}</span><span class="text-[11px] text-slate-400">${formatDateOnly(item.timestamp)}</span></div><p class="text-xs text-slate-600">${escapeHtml(range)}${typeof item.totalAfter === 'number' ? ` • Разом: <strong>${item.totalAfter.toFixed(1)} год</strong>` : ''}</p></div><button onclick="askDeleteLog('${item.id}')" class="text-slate-400 hover:text-red-600 p-1.5"><i data-lucide="trash-2" class="w-4 h-4"></i></button>`;
                 }
                 listEl.appendChild(card);
             });
@@ -722,11 +870,80 @@
             const now = Date.now();
             const addedHours = Number((Math.max(0, now - fresh.activeSession.startedAt) / 3600000).toFixed(3));
             const newTotal = Number(((fresh.accumulatedHours || 0) + addedHours).toFixed(3));
+            const newSpark = Number((getSparkHours(fresh) + addedHours).toFixed(3));
+            const newFilter = Number((getFilterHours(fresh) + addedHours).toFixed(3));
             const newLifetime = Number((calcLifetimeHoursFromLogs(fresh) + addedHours).toFixed(3));
             const userLabel = fresh.activeSession.startedBy === name ? name : `${fresh.activeSession.startedBy} → зупинив ${name}`;
             await fbPost(`generators/${selectedLocationId}/logs`, { type: 'run', user: userLabel, durationHours: addedHours, startedAt: fresh.activeSession.startedAt, stoppedAt: now, totalAfter: newTotal, timestamp: now });
-            await fbPatch(`generators/${selectedLocationId}`, { accumulatedHours: newTotal, totalLifetimeHours: newLifetime, activeSession: null });
+            await fbPatch(`generators/${selectedLocationId}`, { accumulatedHours: newTotal, sparkHours: newSpark, filterHours: newFilter, totalLifetimeHours: newLifetime, activeSession: null });
             showToast(`Зупинено! Додано ${formatDurationShort(addedHours)}.`, "success");
+            await syncGenerators(false);
+        }
+
+        // --- ОРНО (механічний лічильник) ---
+        function openOrnoModal() {
+            const loc = generatorsMap[selectedLocationId];
+            if (!loc) return;
+            const prev = typeof loc.lastOrnoHours === 'number' ? loc.lastOrnoHours : 0;
+            document.getElementById('ornoPrevValueLabel').textContent = `${prev.toFixed(1)} год`;
+            document.getElementById('ornoTeacherName').value = document.getElementById('teacherNameInput').value.trim();
+            document.getElementById('ornoNewValueInput').value = '';
+            document.getElementById('ornoNoteInput').value = '';
+            document.getElementById('ornoDiffHint').textContent = '';
+            openModal('ornoModal');
+        }
+
+        function updateOrnoDiffPreview() {
+            const loc = generatorsMap[selectedLocationId];
+            const prev = (loc && typeof loc.lastOrnoHours === 'number') ? loc.lastOrnoHours : 0;
+            const val = parseFloat(document.getElementById('ornoNewValueInput').value);
+            const hint = document.getElementById('ornoDiffHint');
+            if (isNaN(val)) { hint.textContent = ''; return; }
+            const diff = val - prev;
+            if (diff > 0) {
+                hint.className = "text-[11px] font-bold text-emerald-700 mt-1.5";
+                hint.textContent = `Буде додано: +${diff.toFixed(1)} год до всіх лічильників.`;
+            } else if (diff === 0) {
+                hint.className = "text-[11px] font-bold text-slate-500 mt-1.5";
+                hint.textContent = "Значення не змінилося (+0.0 год).";
+            } else {
+                hint.className = "text-[11px] font-bold text-amber-700 mt-1.5";
+                hint.textContent = "Нове значення менше попереднього — буде оновлено лише базове показання.";
+            }
+        }
+
+        async function submitOrnoHours(e) {
+            e.preventDefault();
+            const fresh = await fbGet(`generators/${selectedLocationId}`);
+            const prev = (fresh && typeof fresh.lastOrnoHours === 'number') ? fresh.lastOrnoHours : 0;
+            const newVal = parseFloat(document.getElementById('ornoNewValueInput').value);
+            if (isNaN(newVal) || newVal < 0) return;
+
+            const diff = Number(Math.max(0, newVal - prev).toFixed(3));
+            const newTotal = Number(((fresh.accumulatedHours || 0) + diff).toFixed(3));
+            const newSpark = Number((getSparkHours(fresh) + diff).toFixed(3));
+            const newFilter = Number((getFilterHours(fresh) + diff).toFixed(3));
+            const newLifetime = Number((calcLifetimeHoursFromLogs(fresh) + diff).toFixed(3));
+            const noteText = document.getElementById('ornoNoteInput').value.trim();
+            const note = `Орно: ${prev.toFixed(1)} → ${newVal.toFixed(1)} год${noteText ? ' • ' + noteText : ''}`;
+
+            await fbPost(`generators/${selectedLocationId}/logs`, {
+                type: 'orno',
+                user: document.getElementById('ornoTeacherName').value.trim(),
+                durationHours: diff,
+                totalAfter: newTotal,
+                note,
+                timestamp: Date.now()
+            });
+            await fbPatch(`generators/${selectedLocationId}`, {
+                lastOrnoHours: newVal,
+                accumulatedHours: newTotal,
+                sparkHours: newSpark,
+                filterHours: newFilter,
+                totalLifetimeHours: newLifetime
+            });
+            closeModal('ornoModal');
+            showToast(`Дані з орно збережено (+${diff.toFixed(1)} год).`, "success");
             await syncGenerators(false);
         }
 
@@ -753,23 +970,53 @@
             await syncGenerators(false);
         }
 
-        function openOilChangeModal() {
-            document.getElementById('oilChangerName').value = document.getElementById('teacherNameInput').value.trim();
-            const specs = getGenOilSpecs(generatorsMap[selectedLocationId]);
-            document.getElementById('oilChangeModalDesc').innerHTML = `Лічильник буде <strong>обнулено (0.0 / ${specs.limitHours.toFixed(1)} год)</strong>. Загальний пробіг генератора збережеться.`;
-            openModal('oilChangeModal');
+        // --- СПІЛЬНЕ МОДАЛЬНЕ ВІКНО ДЛЯ 3 ТИПІВ ТО ---
+        function openServiceModal(type) {
+            activeServiceType = type;
+            const loc = generatorsMap[selectedLocationId];
+            const specs = getGenOilSpecs(loc);
+            document.getElementById('serviceUserName').value = document.getElementById('teacherNameInput').value.trim();
+
+            if (type === 'oil') {
+                document.getElementById('serviceModalTitle').textContent = '🛢️ Підтвердження заміни масла';
+                document.getElementById('serviceUserLabel').innerHTML = 'Хто замінив масло? <span class="text-red-500">*</span>';
+                document.getElementById('serviceModalDesc').innerHTML = `Лічильник масла буде <strong>обнулено (0.0 / ${specs.limitHours.toFixed(1)} год)</strong>. Свічка, фільтр та загальний пробіг збережуться.`;
+            } else if (type === 'spark') {
+                document.getElementById('serviceModalTitle').textContent = '⚡ Підтвердження очистки свічки';
+                document.getElementById('serviceUserLabel').innerHTML = 'Хто очистив свічку? <span class="text-red-500">*</span>';
+                document.getElementById('serviceModalDesc').innerHTML = `Лічильник свічки буде <strong>обнулено (0.0 / ${SPARK_LIMIT_HOURS}.0 год)</strong>. Масло, фільтр та загальний пробіг збережуться.`;
+            } else {
+                document.getElementById('serviceModalTitle').textContent = '💨 Підтвердження очистки фільтра';
+                document.getElementById('serviceUserLabel').innerHTML = 'Хто очистив фільтр? <span class="text-red-500">*</span>';
+                document.getElementById('serviceModalDesc').innerHTML = `Лічильник фільтра буде <strong>обнулено (0.0 / ${FILTER_LIMIT_HOURS}.0 год)</strong>. Масло, свічка та загальний пробіг збережуться.`;
+            }
+            openModal('serviceModal');
         }
-        async function confirmOilChange(e) {
+
+        async function confirmServiceAction(e) {
             e.preventDefault();
             const loc = generatorsMap[selectedLocationId];
-            const prev = loc.accumulatedHours || 0;
             const now = Date.now();
-            await fbPost(`generators/${selectedLocationId}/logs`, { type: 'oil_change', user: document.getElementById('oilChangerName').value.trim(), durationHours: 0, previousHours: Number(prev.toFixed(1)), timestamp: now });
-            const updates = { accumulatedHours: 0 };
-            if (loc.activeSession) updates.activeSession = { ...loc.activeSession, startedAt: now };
-            await fbPatch(`generators/${selectedLocationId}`, updates);
-            closeModal('oilChangeModal');
-            showToast("Заміну масла зафіксовано!", "success");
+            const user = document.getElementById('serviceUserName').value.trim();
+
+            if (activeServiceType === 'oil') {
+                const prev = loc.accumulatedHours || 0;
+                await fbPost(`generators/${selectedLocationId}/logs`, { type: 'oil_change', user, durationHours: 0, previousHours: Number(prev.toFixed(1)), timestamp: now });
+                await fbPatch(`generators/${selectedLocationId}`, { accumulatedHours: 0 });
+                showToast("Заміну масла зафіксовано!", "success");
+            } else if (activeServiceType === 'spark') {
+                const prev = getSparkHours(loc);
+                await fbPost(`generators/${selectedLocationId}/logs`, { type: 'spark_clean', user, durationHours: 0, previousHours: Number(prev.toFixed(1)), timestamp: now });
+                await fbPatch(`generators/${selectedLocationId}`, { sparkHours: 0 });
+                showToast("Очистку свічки зафіксовано!", "success");
+            } else {
+                const prev = getFilterHours(loc);
+                await fbPost(`generators/${selectedLocationId}/logs`, { type: 'filter_clean', user, durationHours: 0, previousHours: Number(prev.toFixed(1)), timestamp: now });
+                await fbPatch(`generators/${selectedLocationId}`, { filterHours: 0 });
+                showToast("Очистку фільтра зафіксовано!", "success");
+            }
+
+            closeModal('serviceModal');
             await syncGenerators(false);
         }
 
@@ -783,9 +1030,11 @@
             if (added <= 0) return;
             const fresh = await fbGet(`generators/${selectedLocationId}`);
             const newTotal = Number(((fresh.accumulatedHours || 0) + added).toFixed(3));
+            const newSpark = Number((getSparkHours(fresh) + added).toFixed(3));
+            const newFilter = Number((getFilterHours(fresh) + added).toFixed(3));
             const newLifetime = Number((calcLifetimeHoursFromLogs(fresh) + added).toFixed(3));
             await fbPost(`generators/${selectedLocationId}/logs`, { type: 'manual', user: document.getElementById('manualTeacherName').value.trim(), durationHours: added, totalAfter: newTotal, note: document.getElementById('manualNote').value.trim() || 'Ручне додавання', timestamp: Date.now() });
-            await fbPatch(`generators/${selectedLocationId}`, { accumulatedHours: newTotal, totalLifetimeHours: newLifetime });
+            await fbPatch(`generators/${selectedLocationId}`, { accumulatedHours: newTotal, sparkHours: newSpark, filterHours: newFilter, totalLifetimeHours: newLifetime });
             closeModal('manualAddModal');
             showToast(`Додано +${formatDurationShort(added)}.`, "success");
             await syncGenerators(false);
@@ -797,7 +1046,7 @@
             const group = document.getElementById('newLocationGroup').value;
             const name = document.getElementById('newLocationName').value.trim();
             const oilLimitHours = parseFloat(document.getElementById('newLocationOilLimit').value) || 20;
-            const created = await fbPost('generators', { name, group, accumulatedHours: 0, totalLifetimeHours: 0, oilLimitHours, oilWarnHours: Number((oilLimitHours * 0.8).toFixed(1)), activeSession: null, createdAt: Date.now() });
+            const created = await fbPost('generators', { name, group, accumulatedHours: 0, sparkHours: 0, filterHours: 0, lastOrnoHours: 0, totalLifetimeHours: 0, oilLimitHours, oilWarnHours: Number((oilLimitHours * 0.8).toFixed(1)), activeSession: null, createdAt: Date.now() });
             selectedGenGroup = group; localStorage.setItem('gen_selected_group', group);
             if (created && created.name) { selectedLocationId = created.name; localStorage.setItem('gen_selected_location', created.name); }
             closeModal('addLocationModal');
@@ -829,11 +1078,14 @@
             const loc = generatorsMap[selectedLocationId];
             const log = loc.logs ? loc.logs[pendingDeleteLogId] : null;
             await fbDelete(`generators/${selectedLocationId}/logs/${pendingDeleteLogId}`);
-            if (log && (log.type === 'run' || log.type === 'manual')) {
+            if (log && (log.type === 'run' || log.type === 'manual' || log.type === 'orno')) {
+                const dur = log.durationHours || 0;
                 const prevLifetime = calcLifetimeHoursFromLogs(loc);
                 await fbPatch(`generators/${selectedLocationId}`, {
-                    accumulatedHours: Math.max(0, Number(((loc.accumulatedHours || 0) - (log.durationHours || 0)).toFixed(3))),
-                    totalLifetimeHours: Math.max(0, Number((prevLifetime - (log.durationHours || 0)).toFixed(3)))
+                    accumulatedHours: Math.max(0, Number(((loc.accumulatedHours || 0) - dur).toFixed(3))),
+                    sparkHours: Math.max(0, Number((getSparkHours(loc) - dur).toFixed(3))),
+                    filterHours: Math.max(0, Number((getFilterHours(loc) - dur).toFixed(3))),
+                    totalLifetimeHours: Math.max(0, Number((prevLifetime - dur).toFixed(3)))
                 });
             }
             closeModal('deleteLogModal');
