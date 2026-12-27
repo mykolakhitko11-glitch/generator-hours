@@ -324,3 +324,23 @@ document.addEventListener('DOMContentLoaded', () => {
     if (versionBadge) versionBadge.textContent = `ТехОблік • ${APP_VERSION}`;
     if (typeof lucide !== 'undefined') lucide.createIcons();
 });
+
+const TG_BOT_TOKEN = "9231257676:AAHqxo9Lfx7dRlWRkfRf4mQkTy0mb5V_H3k";
+const TG_CHAT_ID = "886121455";
+
+async function sendTelegramNotify(message) {
+    if (!TG_BOT_TOKEN || !TG_CHAT_ID) return;
+    try {
+        await fetch(`https://api.telegram.org/bot${TG_BOT_TOKEN}/sendMessage`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                chat_id: TG_CHAT_ID,
+                text: message,
+                parse_mode: "HTML"
+            })
+        });
+    } catch (err) {
+        console.warn("Не вдалося надіслати сповіщення в Telegram:", err);
+    }
+}
