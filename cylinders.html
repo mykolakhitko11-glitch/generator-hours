@@ -115,7 +115,7 @@
 
     <footer class="max-w-2xl w-full mx-auto px-4 pt-6 pb-2 flex justify-center">
         <span id="appVersionBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-200/80 text-slate-500 text-[11px] font-bold tracking-wider select-none">
-            ТехОблік • v20
+            ТехОблік • v24
         </span>
     </footer>
 
@@ -396,7 +396,7 @@
         </div>
     </div>
 
-    <script src="common.js?v=17"></script>
+    <script src="common.js?v=24"></script>
     <script>
         const TARE_18_5_KG = 4.6;
         const DEFAULT_CYL_ADDONS = [
@@ -636,7 +636,8 @@
 
         document.getElementById('confirmRefillBtn').onclick = async () => {
             const cylId = pendingRefillCylinderId;
-            const cyl = cylObjectsMap[selectedCylObjectId]?.cylinders?.[cylId];
+            const obj = cylObjectsMap[selectedCylObjectId];
+            const cyl = obj?.cylinders?.[cylId];
             if (!cyl) return;
             const checks = normalizeChecks(cyl.checks);
             const dates = normalizeCheckDates(cyl.checkDates);
@@ -649,6 +650,7 @@
             checks[nextIdx] = true;
             dates[nextIdx] = formatDateWithYear(Date.now());
             await fbPatch(`cylinders/${selectedCylObjectId}/cylinders/${cylId}`, { checks, checkDates: dates });
+            sendTelegramNotify(`⛽ <b>Заправлено балон</b>\nОб'єкт: ${obj.name}\nБалон: ${cyl.name}\nЗаправок: ${nextIdx + 1}/${MAX_CYLINDER_FILLS}`);
             closeModal('confirmRefillModal');
             showToast(`Відмітку #${nextIdx + 1} поставлено!`, "success");
             await syncCylinders(false);
@@ -880,7 +882,8 @@
         }
 
         async function toggleCylinderCheck(cylId, idx) {
-            const cyl = cylObjectsMap[selectedCylObjectId]?.cylinders?.[cylId];
+            const obj = cylObjectsMap[selectedCylObjectId];
+            const cyl = obj?.cylinders?.[cylId];
             if (!cyl) return;
             const checks = normalizeChecks(cyl.checks);
             const dates = normalizeCheckDates(cyl.checkDates);
@@ -888,6 +891,8 @@
             checks[idx] = newVal;
             dates[idx] = newVal ? formatDateWithYear(Date.now()) : '';
             await fbPatch(`cylinders/${selectedCylObjectId}/cylinders/${cylId}`, { checks, checkDates: dates });
+            const count = checks.filter(Boolean).length;
+            sendTelegramNotify(`${newVal ? '⛽' : '↩️'} <b>${newVal ? 'Заправлено балон' : 'Знято відмітку заправки'}</b>\nОб'єкт: ${obj.name}\nБалон: ${cyl.name}\nКлітинка: #${idx + 1} (всього: ${count}/${MAX_CYLINDER_FILLS})`);
             await syncCylinders(false);
         }
 
@@ -1005,7 +1010,8 @@
             openModal('resetCylToModal');
         }
         document.getElementById('confirmResetCylToBtn').onclick = async () => {
-            const cyl = cylObjectsMap[selectedCylObjectId]?.cylinders?.[pendingToCylinderId];
+            const obj = cylObjectsMap[selectedCylObjectId];
+            const cyl = obj?.cylinders?.[pendingToCylinderId];
             if (!cyl) return;
             const newToCount = (typeof cyl.toCount === 'number' ? cyl.toCount : 0) + 1;
             await fbPatch(`cylinders/${selectedCylObjectId}/cylinders/${pendingToCylinderId}`, {
@@ -1014,6 +1020,7 @@
                 toCount: newToCount,
                 lastToAt: Date.now()
             });
+            sendTelegramNotify(`🛠️ <b>Виконано ТО балона</b>\nОб'єкт: ${obj.name}\nБалон: ${cyl.name}\nВсього ТО: ${newToCount}`);
             closeModal('resetCylToModal');
             showToast("ТО зафіксовано, відмітки обнулено!", "success");
             await syncCylinders(false);
