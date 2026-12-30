@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="ТехОблік Адмін">
+    <meta name="theme-color" content="#f1f5f9">
+    <title>Адмін-панель — ТехОблік</title>
+    <link id="appleTouchIconLink" rel="apple-touch-icon" sizes="180x180" href="">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Jura:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body, button, input, select, textarea { font-family: 'Jura', sans-serif; }
+        body { background-color: #f1f5f9; color: #0f172a; -webkit-tap-highlight-color: transparent; }
+        .tabular-nums { font-variant-numeric: tabular-nums; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col pb-8">
+
+    <!-- ЕКРАН АВТОРИЗАЦІЇ -->
+    <div id="loginScreen" class="min-h-screen flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 sm:p-7 shadow-xl border border-slate-200 space-y-5 text-center">
+            <div class="w-14 h-14 mx-auto rounded-2xl bg-slate-900 text-amber-400 flex items-center justify-center shadow-sm">
+                <i data-lucide="shield-check" class="w-7 h-7"></i>
+            </div>
+            <div class="space-y-1">
+                <h1 class="text-xl font-black text-slate-900">Адмін-панель</h1>
+                <p class="text-xs font-bold text-slate-500">ТехОблік • Зведення та контроль</p>
+            </div>
+            <form onsubmit="handleAdminLogin(event)" class="space-y-3.5 text-left">
+                <div>
+                    <label for="adminPinInput" class="block text-xs font-bold text-slate-700 mb-1.5 text-center">
+                        Введіть пароль доступу
+                    </label>
+                    <input type="password" id="adminPinInput" inputmode="numeric" maxlength="12" placeholder="••••" required autofocus
+                        oninput="document.getElementById('adminLoginError').classList.add('hidden')"
+                        class="w-full px-4 py-3.5 bg-slate-50 border border-slate-300 rounded-2xl text-center text-xl font-black tracking-[0.35em] focus:outline-none focus:ring-2 focus:ring-slate-900 focus:bg-white transition">
+                    <p id="adminLoginError" class="hidden text-xs font-bold text-red-600 mt-1.5 text-center">Невірний пароль!</p>
+                </div>
+                <button type="submit" class="w-full bg-slate-900 hover:bg-slate-800 active:scale-[0.99] text-white font-black text-sm py-3.5 rounded-2xl shadow-sm transition cursor-pointer">
+                    Увійти в адмінку
+                </button>
+            </form>
+            <a href="index.html" class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-slate-800 transition">
+                <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+                <span>На головну</span>
+            </a>
+        </div>
+    </div>
+
+    <!-- ОСНОВНИЙ ІНТЕРФЕЙС АДМІНКИ -->
+    <div id="adminApp" class="hidden flex-1 flex flex-col">
+        <header class="bg-transparent text-slate-900 pt-3">
+            <div class="max-w-3xl mx-auto px-4 py-2 flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <a href="index.html" class="shrink-0 bg-white hover:bg-slate-100 text-slate-700 p-2 rounded-xl border border-slate-200 shadow-xs transition" title="На головну">
+                        <i data-lucide="arrow-left" class="w-5 h-5"></i>
+                    </a>
+                    <div class="bg-slate-900 text-amber-400 p-2 rounded-xl shadow-xs shrink-0">
+                        <i data-lucide="shield-check" class="w-5 h-5 stroke-[2.2]"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <h1 class="font-extrabold text-base sm:text-lg text-slate-900 leading-tight truncate">Адмін-панель</h1>
+                        <div id="syncIndicator" class="flex items-center gap-1.5 text-[11px] text-slate-500 font-bold mt-0.5">
+                            <span id="syncDot" class="w-2 h-2 rounded-full bg-amber-500 animate-pulse shrink-0"></span>
+                            <span id="syncText" class="truncate">Підключення до бази...</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <button type="button" onclick="syncAll(false)" class="bg-white hover:bg-slate-100 text-slate-700 p-2 rounded-xl border border-slate-200 shadow-xs transition cursor-pointer" title="Оновити дані">
+                        <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                    </button>
+                    <button type="button" onclick="logoutAdmin()" class="bg-white hover:bg-red-50 text-slate-600 hover:text-red-600 px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold shadow-xs transition cursor-pointer">
+                        Вийти
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <div id="toastContainer" class="fixed bottom-4 right-4 left-4 sm:left-auto sm:w-96 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+        <main class="max-w-3xl w-full mx-auto px-4 pt-4 flex-1 space-y-5">
+
+            <!-- КАРТКИ-СВІТЛОФОРИ -->
+            <section class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                <div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-xs">
+                    <div class="text-[11px] font-bold text-slate-500">Працює зараз</div>
+                    <div id="kpiRunning" class="text-2xl font-black text-emerald-600 tabular-nums mt-0.5">0</div>
+                </div>
+                <div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-xs">
+                    <div class="text-[11px] font-bold text-slate-500">Забуті (&gt;<span id="kpiThresholdLabel">6</span>г)</div>
+                    <div id="kpiForgotten" class="text-2xl font-black text-red-600 tabular-nums mt-0.5">0</div>
+                </div>
+                <div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-xs">
+                    <div class="text-[11px] font-bold text-slate-500">Потребують ТО</div>
+                    <div id="kpiGenWarn" class="text-2xl font-black text-amber-500 tabular-nums mt-0.5">0</div>
+                </div>
+                <div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-xs">
+                    <div class="text-[11px] font-bold text-slate-500">Балони (7–8/8)</div>
+                    <div id="kpiCylWarn" class="text-2xl font-black text-blue-600 tabular-nums mt-0.5">0</div>
+                </div>
+            </section>
+
+            <!-- БЛОК «ЗАБУТІ ГЕНЕРАТОРИ» -->
+            <section id="forgottenSection" class="hidden bg-red-600 text-white rounded-3xl p-5 shadow-md space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2 font-black text-sm sm:text-base">
+                        <i data-lucide="siren" class="w-5 h-5 animate-pulse shrink-0"></i>
+                        <span>УВАГА! Генератор працює занадто довго</span>
+                    </div>
+                    <div class="flex items-center gap-1.5 text-[11px] font-bold bg-red-700/70 px-2.5 py-1 rounded-xl">
+                        <span>Поріг:</span>
+                        <select id="forgottenHoursSelect" onchange="changeForgottenThreshold(this.value)"
+                            class="bg-transparent text-white font-black focus:outline-none cursor-pointer">
+                            <option value="4" class="text-slate-900">4 год</option>
+                            <option value="6" class="text-slate-900" selected>6 год</option>
+                            <option value="8" class="text-slate-900">8 год</option>
+                            <option value="12" class="text-slate-900">12 год</option>
+                        </select>
+                    </div>
+                </div>
+                <div id="forgottenList" class="space-y-2"></div>
+            </section>
+
+            <!-- ДАШБОРД ГЕНЕРАТОРІВ -->
+            <section class="bg-white rounded-3xl p-5 shadow-sm border border-slate-200 space-y-3.5">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                    <div class="flex items-center gap-2">
+                        <i data-lucide="zap" class="w-5 h-5 text-amber-500"></i>
+                        <h2 class="font-extrabold text-base text-slate-900">Генератори — «Світлофор»</h2>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <button type="button" id="genFilterAlertsBtn" onclick="setGenFilter('alerts')"
+                            class="px-3 py-1 rounded-xl text-[11px] font-extrabold bg-slate-900 text-white cursor-pointer">
+                            Проблемні
+                        </button>
+                        <button type="button" id="genFilterAllBtn" onclick="setGenFilter('all')"
+                            class="px-3 py-1 rounded-xl text-[11px] font-bold bg-slate-100 text-slate-600 cursor-pointer">
+                            Всі
+                        </button>
+                    </div>
+                </div>
+                <div id="adminGeneratorsList" class="space-y-2.5"></div>
+            </section>
+
+            <!-- ДАШБОРД БАЛОНІВ -->
+            <section class="bg-white rounded-3xl p-5 shadow-sm border border-slate-200 space-y-3.5">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                    <div class="flex items-center gap-2">
+                        <i data-lucide="flame" class="w-5 h-5 text-blue-600"></i>
+                        <h2 class="font-extrabold text-base text-slate-900">Газові балони — «Світлофор»</h2>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <button type="button" id="cylFilterAlertsBtn" onclick="setCylFilter('alerts')"
+                            class="px-3 py-1 rounded-xl text-[11px] font-extrabold bg-slate-900 text-white cursor-pointer">
+                            7–8 / 8
+                        </button>
+                        <button type="button" id="cylFilterAllBtn" onclick="setCylFilter('all')"
+                            class="px-3 py-1 rounded-xl text-[11px] font-bold bg-slate-100 text-slate-600 cursor-pointer">
+                            Всі
+                        </button>
+                    </div>
+                </div>
+                <div id="adminCylindersList" class="space-y-2.5"></div>
+            </section>
+
+            <!-- ОБЛІК ВИТРАТ ГАЗУ / ПАЛИВА ЗА МІСЯЦЬ -->
+            <section class="bg-white rounded-3xl p-5 shadow-sm border border-slate-200 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                    <div class="flex items-center gap-2">
+                        <i data-lucide="fuel" class="w-5 h-5 text-emerald-600"></i>
+                        <h2 class="font-extrabold text-base text-slate-900">Витрати газу / палива</h2>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <input type="month" id="expenseMonthFilter" onchange="renderExpenses()"
+                            class="px-2.5 py-1 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-700">
+                        <button type="button" onclick="openAddExpenseModal()"
+                            class="inline-flex items-center gap-1 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold px-3 py-1.5 rounded-xl shadow-xs cursor-pointer">
+                            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                            <span>Запис</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Зведення за вибраний місяць -->
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3 text-center">
+                        <div class="text-[11px] font-bold text-emerald-700">Усього літрів</div>
+                        <div id="expenseTotalLiters" class="text-xl font-black text-emerald-950 tabular-nums">0.0 л</div>
+                    </div>
+                    <div class="bg-slate-900 rounded-2xl p-3 text-center">
+                        <div class="text-[11px] font-bold text-slate-400">Усього витрачено</div>
+                        <div id="expenseTotalCost" class="text-xl font-black text-amber-400 tabular-nums">0 грн</div>
+                    </div>
+                </div>
+
+                <div id="expenseByLocationList" class="space-y-2"></div>
+
+                <div class="pt-2 border-t border-slate-100 space-y-2">
+                    <h3 class="text-xs font-black uppercase tracking-wider text-slate-400">Останні записи витрат</h3>
+                    <div id="expenseRecordsList" class="space-y-2"></div>
+                </div>
+            </section>
+
+            <!-- ЖУРНАЛ ОСТАННІХ ЗАПРАВОК БАЛОНІВ -->
+            <section class="bg-white rounded-3xl p-5 shadow-sm border border-slate-200 space-y-3.5">
+                <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                    <div class="flex items-center gap-2">
+                        <i data-lucide="history" class="w-5 h-5 text-slate-500"></i>
+                        <h2 class="font-extrabold text-base text-slate-900">Останні заправки балонів</h2>
+                    </div>
+                    <span id="refillLogCount" class="text-[11px] font-bold bg-slate-100 text-slate-600 px-2.5 py-1 rounded-lg">0</span>
+                </div>
+                <div id="adminRefillLogList" class="space-y-2"></div>
+            </section>
+
+        </main>
+
+        <footer class="max-w-3xl w-full mx-auto px-4 pt-6 pb-2 flex justify-center">
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-200/80 text-slate-500 text-[11px] font-bold tracking-wider select-none">
+                ТехОблік Адмін • v25
+            </span>
+        </footer>
+    </div>
+
+    <!-- МОДАЛЬНЕ ВІКНО: Додати витрати газу/палива -->
+    <div id="addExpenseModal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <h3 class="font-extrabold text-base text-slate-900">Додати витрати палива</h3>
+                <button type="button" onclick="closeModal('addExpenseModal')" class="p-1.5 rounded-xl text-slate-400 hover:bg-slate-100 cursor-pointer"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <form onsubmit="submitExpense(event)" class="space-y-3">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Локація <span class="text-red-500">*</span></label>
+                    <input type="text" id="expLocationInput" list="knownLocationsList" required placeholder="Напр.: Варшавський"
+                        class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold">
+                    <datalist id="knownLocationsList"></datalist>
+                </div>
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Літрів <span class="text-red-500">*</span></label>
+                        <input type="number" step="0.1" min="0" id="expLitersInput" required placeholder="14.8"
+                            class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-bold tabular-nums">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Сума (грн)</label>
+                        <input type="number" step="1" min="0" id="expCostInput" placeholder="550"
+                            class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-bold tabular-nums">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Хто заправив / примітка</label>
+                    <input type="text" id="expNoteInput" placeholder="Напр.: Іван Петренко (газ)"
+                        class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm">
+                </div>
+                <div class="flex gap-2.5 pt-2">
+                    <button type="button" onclick="closeModal('addExpenseModal')" class="flex-1 bg-slate-100 text-slate-700 font-bold text-sm py-2.5 rounded-xl cursor-pointer">Скасувати</button>
+                    <button type="submit" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm py-2.5 rounded-xl cursor-pointer">Зберегти</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="common.js?v=25"></script>
+    <script>
+        const SPARK_LIMIT_HOURS = 80;
+        const FILTER_LIMIT_HOURS = 100;
+        const SESSION_KEY = 'techoblik_admin_authed';
+
+        let generatorsMap = {};
+        let cylObjectsMap = {};
+        let expensesMap = {};
+        let genFilter = 'alerts'; // 'alerts' | 'all'
+        let cylFilter = 'alerts'; // 'alerts' | 'all'
+        let forgottenThresholdHours = parseInt(localStorage.getItem('admin_forgotten_hours') || '6', 10);
+        let alertedSessions = new Set();
+        let isFetching = false;
+
+        function getCurrentMonthStr() {
+            const d = new Date();
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+        }
+
+        function calcLifetimeHours(loc) {
+            if (loc && typeof loc.totalLifetimeHours === 'number') return loc.totalLifetimeHours;
+            return Object.values((loc && loc.logs) || {}).reduce((sum, item) => {
+                return (item.type === 'run' || item.type === 'manual' || item.type === 'orno') ? sum + (item.durationHours || 0) : sum;
+            }, 0);
+        }
+
+        function getSparkH(loc) {
+            return (loc && typeof loc.sparkHours === 'number') ? loc.sparkHours : calcLifetimeHours(loc);
+        }
+
+        function getFilterH(loc) {
+            return (loc && typeof loc.filterHours === 'number') ? loc.filterHours : calcLifetimeHours(loc);
+        }
+
+        window.onload = function () {
+            document.getElementById('expenseMonthFilter').value = getCurrentMonthStr();
+            document.getElementById('forgottenHoursSelect').value = String(forgottenThresholdHours);
+            document.getElementById('kpiThresholdLabel').textContent = forgottenThresholdHours;
+            lucide.createIcons();
+
+            if (sessionStorage.getItem(SESSION_KEY) === '1') {
+                showAdminApp();
+            }
+        };
+
+        function handleAdminLogin(e) {
+            e.preventDefault();
+            const pin = document.getElementById('adminPinInput').value.trim();
+            if (pin !== DELETE_PIN_CODE) {
+                document.getElementById('adminLoginError').classList.remove('hidden');
+                document.getElementById('adminPinInput').select();
+                return;
+            }
+            sessionStorage.setItem(SESSION_KEY, '1');
+            showAdminApp();
+        }
+
+        function logoutAdmin() {
+            sessionStorage.removeItem(SESSION_KEY);
+            location.reload();
+        }
+
+        async function showAdminApp() {
+            document.getElementById('loginScreen').classList.add('hidden');
+            document.getElementById('adminApp').classList.remove('hidden');
+            await syncAll(true);
+            setInterval(() => { if (!document.hidden) syncAll(false); }, POLL_INTERVAL_MS);
+            setInterval(() => {
+                if (!document.getElementById('adminApp').classList.contains('hidden')) {
+                    renderDashboard();
+                }
+            }, 10000);
+        }
+
+        async function syncAll() {
+            if (isFetching) return;
+            isFetching = true;
+            try {
+                const [gens, cyls, exps] = await Promise.all([
+                    fbGet('generators'),
+                    fbGet('cylinders'),
+                    fbGet('fuel_expenses')
+                ]);
+                generatorsMap = gens || {};
+                cylObjectsMap = cyls || {};
+                expensesMap = exps || {};
+                setSyncStatus('online');
+                populateLocationsDatalist();
+                renderDashboard();
+                renderExpenses();
+                renderRefillLogs();
+                lucide.createIcons();
+            } catch (err) {
+                console.error(err);
+                setSyncStatus('error');
+                showToast(`Помилка завантаження: ${err.message}`, 'error');
+            } finally {
+                isFetching = false;
+            }
+        }
+
+        function changeForgottenThreshold(val) {
+            forgottenThresholdHours = parseInt(val, 10) || 6;
+            localStorage.setItem('admin_forgotten_hours', String(forgottenThresholdHours));
+            document.getElementById('kpiThresholdLabel').textContent = forgottenThresholdHours;
+            renderDashboard();
+        }
+
+        function setGenFilter(mode) {
+            genFilter = mode;
+            document.getElementById('genFilterAlertsBtn').className = mode === 'alerts'
+                ? 'px-3 py-1 rounded-xl text-[11px] font-extrabold bg-slate-900 text-white cursor-pointer'
+                : 'px-3 py-1 rounded-xl text-[11px] font-bold bg-slate-100 text-slate-600 cursor-pointer';
+            document.getElementById('genFilterAllBtn').className = mode === 'all'
+                ? 'px-3 py-1 rounded-xl text-[11px] font-extrabold bg-slate-900 text-white cursor-pointer'
+                : 'px-3 py-1 rounded-xl text-[11px] font-bold bg-slate-100 text-slate-600 cursor-pointer';
+            renderDashboard();
+        }
+
+        function setCylFilter(mode) {
+            cylFilter = mode;
+            document.getElementById('cylFilterAlertsBtn').className = mode === 'alerts'
+                ? 'px-3 py-1 rounded-xl text-[11px] font-extrabold bg-slate-900 text-white cursor-pointer'
+                : 'px-3 py-1 rounded-xl text-[11px] font-bold bg-slate-100 text-slate-600 cursor-pointer';
+            document.getElementById('cylFilterAllBtn').className = mode === 'all'
+                ? 'px-3 py-1 rounded-xl text-[11px] font-extrabold bg-slate-900 text-white cursor-pointer'
+                : 'px-3 py-1 rounded-xl text-[11px] font-bold bg-slate-100 text-slate-600 cursor-pointer';
+            renderDashboard();
+        }
+
+        function renderDashboard() {
+            const now = Date.now();
+            let runningCount = 0;
+            let forgottenItems = [];
+            let genWarnCount = 0;
+            const genCards = [];
+
+            Object.keys(generatorsMap).forEach(id => {
+                const loc = generatorsMap[id];
+                const specs = getGenOilSpecs(loc);
+                const isRunning = !!(loc.activeSession && loc.activeSession.startedAt);
+                const runMs = isRunning ? Math.max(0, now - loc.activeSession.startedAt) : 0;
+                const liveH = runMs / 3600000;
+
+                const oilH = (loc.accumulatedHours || 0) + liveH;
+                const sparkH = getSparkH(loc) + liveH;
+                const filterH = getFilterH(loc) + liveH;
+
+                const oilCrit = oilH >= specs.limitHours;
+                const oilWarn = oilH >= specs.warnHours;
+                const sparkCrit = sparkH >= SPARK_LIMIT_HOURS;
+                const sparkWarn = sparkH >= SPARK_LIMIT_HOURS * 0.8;
+                const filterCrit = filterH >= FILTER_LIMIT_HOURS;
+                const filterWarn = filterH >= FILTER_LIMIT_HOURS * 0.8;
+
+                const hasCrit = oilCrit || sparkCrit || filterCrit;
+                const hasWarn = oilWarn || sparkWarn || filterWarn;
+
+                if (isRunning) {
+                    runningCount++;
+                    if (liveH >= forgottenThresholdHours) {
+                        forgottenItems.push({ id, loc, runMs, liveH });
+                        const sKey = `${id}_${loc.activeSession.startedAt}`;
+                        if (!alertedSessions.has(sKey) && typeof sendTelegramNotify === 'function') {
+                            alertedSessions.add(sKey);
+                            sendTelegramNotify(`🚨 <b>Забутий генератор?</b>\nЛокація: ${loc.name}\nПрацює безперервно: ${formatHMS(runMs)}\nЗапустив: ${loc.activeSession.startedBy || '—'}`);
+                        }
+                    }
+                }
+                if (hasCrit || hasWarn) genWarnCount++;
+
+                const severity = (isRunning && liveH >= forgottenThresholdHours) ? 4 : hasCrit ? 3 : isRunning ? 2 : hasWarn ? 1 : 0;
+                genCards.push({ id, loc, specs, isRunning, runMs, oilH, sparkH, filterH, oilCrit, oilWarn, sparkCrit, sparkWarn, filterCrit, filterWarn, hasCrit, hasWarn, severity });
+            });
+
+            // Забуті генератори
+            const forgSection = document.getElementById('forgottenSection');
+            const forgList = document.getElementById('forgottenList');
+            if (forgottenItems.length > 0) {
+                forgSection.classList.remove('hidden');
+                forgList.innerHTML = forgottenItems.map(item => `
+                    <div class="bg-white/15 rounded-2xl p-3 flex flex-wrap items-center justify-between gap-2">
+                        <div class="min-w-0">
+                            <div class="font-black text-sm truncate">${escapeHtml(item.loc.name)}</div>
+                            <div class="text-xs text-red-100">Працює: <strong class="tabular-nums">${formatHMS(item.runMs)}</strong> • Запустив: ${escapeHtml(item.loc.activeSession.startedBy || '—')}</div>
+                        </div>
+                        <button type="button" onclick="sendForgottenAlert('${escapeHtml(item.id)}')"
+                            class="bg-white text-red-700 hover:bg-red-50 text-xs font-extrabold px-3 py-1.5 rounded-xl cursor-pointer shrink-0">
+                            Нагадати в Telegram
+                        </button>
+                    </div>
+                `).join('');
+            } else {
+                forgSection.classList.add('hidden');
+            }
+
+            // Список генераторів
+            const genListEl = document.getElementById('adminGeneratorsList');
+            const filteredGens = genCards
+                .filter(g => genFilter === 'all' || g.severity > 0)
+                .sort((a, b) => b.severity - a.severity || (b.oilH - a.oilH));
+
+            if (filteredGens.length === 0) {
+                genListEl.innerHTML = `<div class="text-center py-6 text-xs font-bold text-slate-400">Усе в порядку — проблемних генераторів немає.</div>`;
+            } else {
+                genListEl.innerHTML = filteredGens.map(g => {
+                    const border = g.hasCrit ? 'border-red-300 bg-red-50/50' : g.isRunning ? 'border-emerald-300 bg-emerald-50/40' : g.hasWarn ? 'border-amber-300 bg-amber-50/40' : 'border-slate-200 bg-slate-50';
+                    const badge = g.isRunning
+                        ? `<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-600 text-white">▶ ${formatHMS(g.runMs)}</span>`
+                        : g.hasCrit
+                        ? `<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-red-600 text-white">ПОТРІБНЕ ТО</span>`
+                        : g.hasWarn
+                        ? `<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-amber-500 text-slate-950">СКОРО ТО</span>`
+                        : `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-600">Норма</span>`;
+
+                    return `<div class="rounded-2xl border ${border} p-3.5 flex flex-wrap items-center justify-between gap-2">
+                        <div class="min-w-0 space-y-1">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="font-extrabold text-sm text-slate-900">${escapeHtml(g.loc.name)}</span>
+                                ${badge}
+                            </div>
+                            <div class="flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] font-bold tabular-nums">
+                                <span class="${g.oilCrit ? 'text-red-700' : g.oilWarn ? 'text-amber-700' : 'text-slate-600'}">🛢️ ${g.oilH.toFixed(1)}/${g.specs.limitHours}г</span>
+                                <span class="${g.sparkCrit ? 'text-red-700' : g.sparkWarn ? 'text-amber-700' : 'text-slate-600'}">⚡ ${g.sparkH.toFixed(1)}/${SPARK_LIMIT_HOURS}г</span>
+                                <span class="${g.filterCrit ? 'text-red-700' : g.filterWarn ? 'text-amber-700' : 'text-slate-600'}">💨 ${g.filterH.toFixed(1)}/${FILTER_LIMIT_HOURS}г</span>
+                            </div>
+                        </div>
+                        <button type="button" onclick="openGenLocation('${escapeHtml(g.id)}')"
+                            class="text-[11px] font-extrabold text-slate-700 bg-white border border-slate-200 hover:bg-slate-100 px-3 py-1.5 rounded-xl cursor-pointer">
+                            Відкрити →
+                        </button>
+                    </div>`;
+                }).join('');
+            }
+
+            // Список балонів
+            let cylWarnCount = 0;
+            const cylCards = [];
+            Object.keys(cylObjectsMap).forEach(objId => {
+                const obj = cylObjectsMap[objId];
+                Object.keys(obj.cylinders || {}).forEach(cylId => {
+                    const cyl = obj.cylinders[cylId];
+                    const count = countCheckedFills(cyl.checks);
+                    if (count >= MAX_CYLINDER_FILLS - 1) cylWarnCount++;
+                    cylCards.push({ objId, objName: obj.name, cylId, cyl, count });
+                });
+            });
+
+            const cylListEl = document.getElementById('adminCylindersList');
+            const filteredCyls = cylCards
+                .filter(c => cylFilter === 'all' || c.count >= MAX_CYLINDER_FILLS - 1)
+                .sort((a, b) => b.count - a.count);
+
+            if (filteredCyls.length === 0) {
+                cylListEl.innerHTML = `<div class="text-center py-6 text-xs font-bold text-slate-400">Балонів із 7–8 заправками зараз немає.</div>`;
+            } else {
+                cylListEl.innerHTML = filteredCyls.map(c => {
+                    const crit = c.count >= MAX_CYLINDER_FILLS;
+                    const warn = c.count === MAX_CYLINDER_FILLS - 1;
+                    const cls = crit ? 'border-red-300 bg-red-50/50' : warn ? 'border-amber-300 bg-amber-50/40' : 'border-slate-200 bg-slate-50';
+                    const bCls = crit ? 'bg-red-600 text-white' : warn ? 'bg-amber-500 text-slate-950' : 'bg-blue-100 text-blue-800';
+                    return `<div class="rounded-2xl border ${cls} p-3.5 flex items-center justify-between gap-2">
+                        <div class="min-w-0">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="font-extrabold text-sm text-slate-900">${escapeHtml(c.objName)} — ${escapeHtml(c.cyl.name)}</span>
+                                <span class="text-[11px] font-black px-2 py-0.5 rounded-full tabular-nums ${bCls}">${c.count}/${MAX_CYLINDER_FILLS}</span>
+                            </div>
+                        </div>
+                        <button type="button" onclick="openCylObject('${escapeHtml(c.objId)}')"
+                            class="text-[11px] font-extrabold text-slate-700 bg-white border border-slate-200 hover:bg-slate-100 px-3 py-1.5 rounded-xl cursor-pointer shrink-0">
+                            Відкрити →
+                        </button>
+                    </div>`;
+                }).join('');
+            }
+
+            // KPI
+            document.getElementById('kpiRunning').textContent = runningCount;
+            document.getElementById('kpiForgotten').textContent = forgottenItems.length;
+            document.getElementById('kpiGenWarn').textContent = genWarnCount;
+            document.getElementById('kpiCylWarn').textContent = cylWarnCount;
+        }
+
+        function sendForgottenAlert(genId) {
+            const loc = generatorsMap[genId];
+            if (!loc || !loc.activeSession) return;
+            const runMs = Math.max(0, Date.now() - loc.activeSession.startedAt);
+            sendTelegramNotify(`🚨 <b>Нагадування з адмінки!</b>\nГенератор на локації <b>${loc.name}</b> працює вже ${formatHMS(runMs)}.\nЗапустив: ${loc.activeSession.startedBy || '—'}\nБудь ласка, перевірте й зупиніть, якщо він уже не потрібен.`);
+            showToast('Нагадування надіслано в Telegram!', 'success');
+        }
+
+        function openGenLocation(genId) {
+            const loc = generatorsMap[genId];
+            if (!loc) return;
+            localStorage.setItem('gen_selected_group', getGenLocationGroup(loc));
+            localStorage.setItem('gen_selected_location', genId);
+            location.href = 'generators.html';
+        }
+
+        function openCylObject(objId) {
+            const obj = cylObjectsMap[objId];
+            if (!obj) return;
+            localStorage.setItem('cyl_selected_group', getCylObjectGroup(obj));
+            localStorage.setItem('cyl_selected_object', objId);
+            location.href = 'cylinders.html';
+        }
+
+        // --- ВИТРАТИ ГАЗУ / ПАЛИВА ---
+        function populateLocationsDatalist() {
+            const names = new Set();
+            Object.values(generatorsMap).forEach(g => g.name && names.add(g.name));
+            Object.values(cylObjectsMap).forEach(c => c.name && names.add(c.name));
+            const dl = document.getElementById('knownLocationsList');
+            dl.innerHTML = Array.from(names).sort().map(n => `<option value="${escapeHtml(n)}">`).join('');
+        }
+
+        function openAddExpenseModal() {
+            document.getElementById('expLocationInput').value = '';
+            document.getElementById('expLitersInput').value = '';
+            document.getElementById('expCostInput').value = '';
+            document.getElementById('expNoteInput').value = '';
+            openModal('addExpenseModal');
+        }
+
+        async function submitExpense(e) {
+            e.preventDefault();
+            const locationName = document.getElementById('expLocationInput').value.trim();
+            const liters = parseFloat(document.getElementById('expLitersInput').value) || 0;
+            const cost = parseFloat(document.getElementById('expCostInput').value) || 0;
+            const note = document.getElementById('expNoteInput').value.trim();
+            const now = Date.now();
+            const d = new Date(now);
+            const month = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+            await fbPost('fuel_expenses', { locationName, liters, cost, note, month, timestamp: now });
+            closeModal('addExpenseModal');
+            showToast('Витрату збережено!', 'success');
+            await syncAll(false);
+        }
+
+        async function deleteExpense(id) {
+            await fbDelete(`fuel_expenses/${id}`);
+            showToast('Запис видалено.', 'success');
+            await syncAll(false);
+        }
+
+        function renderExpenses() {
+            const targetMonth = document.getElementById('expenseMonthFilter').value || getCurrentMonthStr();
+            const items = Object.keys(expensesMap)
+                .map(id => ({ id, ...expensesMap[id] }))
+                .filter(item => item.month === targetMonth)
+                .sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+
+            let totalLiters = 0;
+            let totalCost = 0;
+            const byLoc = {};
+
+            items.forEach(it => {
+                totalLiters += it.liters || 0;
+                totalCost += it.cost || 0;
+                const key = it.locationName || 'Інше';
+                if (!byLoc[key]) byLoc[key] = { liters: 0, cost: 0 };
+                byLoc[key].liters += it.liters || 0;
+                byLoc[key].cost += it.cost || 0;
+            });
+
+            document.getElementById('expenseTotalLiters').textContent = `${totalLiters.toFixed(1)} л`;
+            document.getElementById('expenseTotalCost').textContent = `${Math.round(totalCost)} грн`;
+
+            const byLocEl = document.getElementById('expenseByLocationList');
+            const locEntries = Object.entries(byLoc).sort((a, b) => b[1].liters - a[1].liters);
+            if (locEntries.length === 0) {
+                byLocEl.innerHTML = `<div class="text-center py-3 text-xs font-bold text-slate-400">За цей місяць ще немає записів витрат.</div>`;
+            } else {
+                byLocEl.innerHTML = locEntries.map(([name, val]) => {
+                    const pct = totalLiters > 0 ? Math.min(100, (val.liters / totalLiters) * 100) : 0;
+                    return `<div class="space-y-1">
+                        <div class="flex justify-between text-xs font-bold">
+                            <span class="text-slate-800 truncate">${escapeHtml(name)}</span>
+                            <span class="tabular-nums text-slate-600 shrink-0">${val.liters.toFixed(1)} л • ${Math.round(val.cost)} грн</span>
+                        </div>
+                        <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                            <div class="h-full bg-emerald-500 rounded-full" style="width:${pct.toFixed(1)}%"></div>
+                        </div>
+                    </div>`;
+                }).join('');
+            }
+
+            const listEl = document.getElementById('expenseRecordsList');
+            listEl.innerHTML = items.slice(0, 20).map(it => `
+                <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2 text-xs">
+                    <div class="min-w-0">
+                        <div class="font-extrabold text-slate-900 truncate">${escapeHtml(it.locationName)} • <span class="text-emerald-700">${(it.liters || 0).toFixed(1)} л</span>${it.cost ? ` • ${Math.round(it.cost)} грн` : ''}</div>
+                        <div class="text-[11px] text-slate-500">${formatDateTime(it.timestamp)}${it.note ? ` • ${escapeHtml(it.note)}` : ''}</div>
+                    </div>
+                    <button type="button" onclick="deleteExpense('${escapeHtml(it.id)}')" class="p-1.5 text-slate-400 hover:text-red-600 cursor-pointer shrink-0">
+                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        // --- ОСТАННІ ЗАПРАВКИ БАЛОНІВ ---
+        function renderRefillLogs() {
+            const entries = [];
+            Object.values(cylObjectsMap).forEach(obj => {
+                Object.values(obj.cylinders || {}).forEach(cyl => {
+                    const checks = normalizeChecks(cyl.checks);
+                    const dates = normalizeCheckDates(cyl.checkDates);
+                    const users = Array.isArray(cyl.checkUsers) ? cyl.checkUsers : [];
+                    checks.forEach((checked, idx) => {
+                        if (checked) {
+                            entries.push({
+                                objName: obj.name || '',
+                                cylName: cyl.name || '',
+                                num: idx + 1,
+                                date: dates[idx] || '—',
+                                user: users[idx] || 'Не вказано'
+                            });
+                        }
+                    });
+                });
+            });
+
+            document.getElementById('refillLogCount').textContent = `${entries.length}`;
+            const el = document.getElementById('adminRefillLogList');
+            if (entries.length === 0) {
+                el.innerHTML = `<div class="text-center py-4 text-xs font-bold text-slate-400">Активних відміток заправок ще немає.</div>`;
+                return;
+            }
+            el.innerHTML = entries.map(e => `
+                <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2 text-xs">
+                    <div class="min-w-0">
+                        <div class="font-extrabold text-slate-900 truncate">${escapeHtml(e.objName)} — ${escapeHtml(e.cylName)}</div>
+                        <div class="text-[11px] text-slate-500">Заправив: <strong>${escapeHtml(e.user)}</strong> • ${escapeHtml(e.date)}</div>
+                    </div>
+                    <span class="shrink-0 text-[11px] font-black px-2 py-0.5 rounded-lg bg-blue-100 text-blue-800">#${e.num}</span>
+                </div>
+            `).join('');
+        }
+    </script>
+</body>
+</html>
