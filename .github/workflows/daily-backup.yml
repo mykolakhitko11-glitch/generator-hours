@@ -1,0 +1,41 @@
+name: Daily Firebase Backup
+
+on:
+  schedule:
+    # Щодня о 01:00 UTC (це 03:00 взимку / 04:00 влітку за Києвом)
+    - cron: '0 1 * * *'
+  workflow_dispatch: # Дозволяє запустити бекап вручну кнопкою
+
+permissions:
+  contents: write
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download Firebase JSON
+        run: |
+          mkdir -p backups
+          DATE=$(date +'%Y-%m-%d')
+          curl -s "https://oblk-61474-default-rtdb.firebaseio.com/.json" -o "backups/backup_${DATE}.json"
+          # Якщо файл порожній або з помилкою — зупиняємо процес
+          if [ ! -s "backups/backup_${DATE}.json" ]; then
+            echo "Error: backup file is empty"
+            exit 1
+          fi
+
+      - name: Keep only last 30 backups
+        run: |
+          cd backups
+          ls -tp backup_*.json | grep -v '/$' | tail -n +31 | xargs -r rm --
+
+      - name: Commit and push backup
+        run: |
+          git config --local user.email "github-actions[bot]@users.noreply.github.com"
+          git config --local user.name "github-actions[bot]"
+          git add backups/
+          git commit -m "Auto backup: $(date +'%Y-%m-%d')" || exit 0
+          git push
