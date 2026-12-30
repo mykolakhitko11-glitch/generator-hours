@@ -115,17 +115,26 @@
 
     <footer class="max-w-2xl w-full mx-auto px-4 pt-6 pb-2 flex justify-center">
         <span id="appVersionBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-200/80 text-slate-500 text-[11px] font-bold tracking-wider select-none">
-            ТехОблік • v24
+            ТехОблік • v25
         </span>
     </footer>
 
-    <!-- МОДАЛЬНЕ ВІКНО: Підтвердження заправки балона -->
+    <!-- МОДАЛЬНЕ ВІКНО: Підтвердження заправки балона з ім'ям та прізвищем -->
     <div id="confirmRefillModal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
         <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl space-y-4">
-            <h3 class="font-extrabold text-base text-slate-900">✅ Заправлено?</h3>
+            <h3 id="confirmRefillTitle" class="font-extrabold text-base text-slate-900">✅ Заправлено?</h3>
             <p id="confirmRefillDesc" class="text-xs text-slate-600 leading-relaxed">
                 Чи дійсно ви хочете поставити відмітку про те, що балон заправлено?
             </p>
+            <div>
+                <label for="refillUserNameInput" class="block text-xs font-bold text-slate-700 mb-1.5">
+                    Ім'я та прізвище <span class="text-red-500">*</span>
+                </label>
+                <input type="text" id="refillUserNameInput" placeholder="Напр.: Іван Петренко"
+                    oninput="document.getElementById('refillUserNameError').classList.add('hidden')"
+                    class="w-full px-4 py-3 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-600">
+                <p id="refillUserNameError" class="hidden text-xs font-bold text-red-600 mt-1">Введіть ваше ім'я та прізвище!</p>
+            </div>
             <div class="flex gap-2.5 pt-1">
                 <button type="button" onclick="closeModal('confirmRefillModal')" class="flex-1 bg-slate-100 text-slate-700 font-bold text-sm py-2.5 rounded-xl cursor-pointer">Скасувати</button>
                 <button type="button" id="confirmRefillBtn" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm py-2.5 rounded-xl cursor-pointer">Так, відмітити</button>
@@ -396,7 +405,7 @@
         </div>
     </div>
 
-    <script src="common.js?v=24"></script>
+    <script src="common.js?v=25"></script>
     <script>
         const TARE_18_5_KG = 4.6;
         const DEFAULT_CYL_ADDONS = [
@@ -417,9 +426,20 @@
         let editingCylinderId = null;
         let pendingToCylinderId = null;
         let pendingRefillCylinderId = null;
+        let pendingRefillIndex = null;
         let pendingDeleteCylinderId = null;
         let activeCalcCylSpecs = null;
         let activeCalcCylId = null;
+
+        function normalizeCheckUsers(users) {
+            const arr = Array(MAX_CYLINDER_FILLS).fill('');
+            if (Array.isArray(users)) {
+                for (let i = 0; i < Math.min(users.length, MAX_CYLINDER_FILLS); i++) {
+                    arr[i] = typeof users[i] === 'string' ? users[i] : '';
+                }
+            }
+            return arr;
+        }
 
         function resolveCylinderSpecs(cyl) {
             const specs = getCylinderSpecs(cyl);
@@ -556,6 +576,7 @@
             cylEntries.forEach(cyl => {
                 const checks = normalizeChecks(cyl.checks);
                 const dates = normalizeCheckDates(cyl.checkDates);
+                const users = normalizeCheckUsers(cyl.checkUsers);
                 const count = checks.filter(Boolean).length;
                 const needTo = count >= MAX_CYLINDER_FILLS;
                 const toCount = typeof cyl.toCount === 'number' ? cyl.toCount : 0;
@@ -567,7 +588,8 @@
 
                 const checkButtons = checks.map((isChecked, idx) => {
                     const dText = isChecked && dates[idx] ? `<span class="text-[8px] font-bold opacity-85 leading-none mt-0.5">${escapeHtml(dates[idx])}</span>` : '';
-                    return `<button type="button" onclick="toggleCylinderCheck('${cyl.id}', ${idx})"
+                    const uTitle = isChecked && users[idx] ? ` title="Заправив: ${escapeHtml(users[idx])}"` : '';
+                    return `<button type="button" onclick="askToggleCheck('${cyl.id}', ${idx})"${uTitle}
                         class="flex flex-col items-center justify-center py-1 px-0.5 rounded-xl border-2 transition cursor-pointer ${
                             isChecked
                                 ? 'bg-blue-600 border-blue-600 text-white shadow-xs'
@@ -619,6 +641,41 @@
             lucide.createIcons();
         }
 
+        function openRefillModalForIndex(cylId, idx) {
+            const cyl = cylObjectsMap[selectedCylObjectId]?.cylinders?.[cylId];
+            if (!cyl) return;
+            const checks = normalizeChecks(cyl.checks);
+            const users = normalizeCheckUsers(cyl.checkUsers);
+            const isRemoving = checks[idx] === true;
+
+            pendingRefillCylinderId = cylId;
+            pendingRefillIndex = idx;
+
+            const titleEl = document.getElementById('confirmRefillTitle');
+            const descEl = document.getElementById('confirmRefillDesc');
+            const btnEl = document.getElementById('confirmRefillBtn');
+            const inputEl = document.getElementById('refillUserNameInput');
+
+            inputEl.value = localStorage.getItem('cyl_user_name') || localStorage.getItem('gen_teacher_name') || '';
+            document.getElementById('refillUserNameError').classList.add('hidden');
+
+            if (isRemoving) {
+                titleEl.textContent = '↩️ Зняти відмітку?';
+                const prevWho = users[idx] ? ` (раніше відмітив: <strong>${escapeHtml(users[idx])}</strong>)` : '';
+                descEl.innerHTML = `Зняти відмітку заправки <strong>#${idx + 1}</strong> для балона <strong>${escapeHtml(cyl.name)}</strong>${prevWho}?`;
+                btnEl.textContent = 'Так, зняти';
+                btnEl.className = 'flex-1 bg-red-600 hover:bg-red-700 text-white font-bold text-sm py-2.5 rounded-xl cursor-pointer';
+            } else {
+                titleEl.textContent = '✅ Заправлено?';
+                descEl.innerHTML = `Чи дійсно ви хочете поставити відмітку про те, що балон <strong>${escapeHtml(cyl.name)}</strong> заправлено? (Поставиться цифра <strong>${idx + 1}</strong>)`;
+                btnEl.textContent = 'Так, відмітити';
+                btnEl.className = 'flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm py-2.5 rounded-xl cursor-pointer';
+            }
+
+            openModal('confirmRefillModal');
+            setTimeout(() => inputEl.focus(), 50);
+        }
+
         function askMarkRefilled(cylId) {
             const cyl = cylObjectsMap[selectedCylObjectId]?.cylinders?.[cylId];
             if (!cyl) return;
@@ -628,31 +685,43 @@
                 showToast(`Усі ${MAX_CYLINDER_FILLS} відміток вже поставлено! Завезіть балон на ТО.`, "error");
                 return;
             }
-            pendingRefillCylinderId = cylId;
-            document.getElementById('confirmRefillDesc').innerHTML =
-                `Чи дійсно ви хочете поставити відмітку про те, що балон <strong>${escapeHtml(cyl.name)}</strong> заправлено? (Поставиться цифра <strong>${nextIdx + 1}</strong>)`;
-            openModal('confirmRefillModal');
+            openRefillModalForIndex(cylId, nextIdx);
+        }
+
+        function askToggleCheck(cylId, idx) {
+            openRefillModalForIndex(cylId, idx);
         }
 
         document.getElementById('confirmRefillBtn').onclick = async () => {
-            const cylId = pendingRefillCylinderId;
-            const obj = cylObjectsMap[selectedCylObjectId];
-            const cyl = obj?.cylinders?.[cylId];
-            if (!cyl) return;
-            const checks = normalizeChecks(cyl.checks);
-            const dates = normalizeCheckDates(cyl.checkDates);
-            const nextIdx = checks.findIndex(c => !c);
-            if (nextIdx === -1) {
-                closeModal('confirmRefillModal');
-                showToast(`Усі ${MAX_CYLINDER_FILLS} відміток вже заповнені.`, "error");
+            const nameInput = document.getElementById('refillUserNameInput');
+            const userName = nameInput.value.trim();
+            if (!userName) {
+                document.getElementById('refillUserNameError').classList.remove('hidden');
+                nameInput.focus();
                 return;
             }
-            checks[nextIdx] = true;
-            dates[nextIdx] = formatDateWithYear(Date.now());
-            await fbPatch(`cylinders/${selectedCylObjectId}/cylinders/${cylId}`, { checks, checkDates: dates });
-            sendTelegramNotify(`⛽ <b>Заправлено балон</b>\nОб'єкт: ${obj.name}\nБалон: ${cyl.name}\nЗаправок: ${nextIdx + 1}/${MAX_CYLINDER_FILLS}`);
+            localStorage.setItem('cyl_user_name', userName);
+
+            const cylId = pendingRefillCylinderId;
+            const idx = pendingRefillIndex;
+            const obj = cylObjectsMap[selectedCylObjectId];
+            const cyl = obj?.cylinders?.[cylId];
+            if (!cyl || idx === null || idx < 0) return;
+
+            const checks = normalizeChecks(cyl.checks);
+            const dates = normalizeCheckDates(cyl.checkDates);
+            const users = normalizeCheckUsers(cyl.checkUsers);
+
+            const newVal = !checks[idx];
+            checks[idx] = newVal;
+            dates[idx] = newVal ? formatDateWithYear(Date.now()) : '';
+            users[idx] = newVal ? userName : '';
+
+            await fbPatch(`cylinders/${selectedCylObjectId}/cylinders/${cylId}`, { checks, checkDates: dates, checkUsers: users });
+            const count = checks.filter(Boolean).length;
+            sendTelegramNotify(`${newVal ? '⛽' : '↩️'} <b>${newVal ? 'Заправлено балон' : 'Знято відмітку заправки'}</b>\nОб'єкт: ${obj.name}\nБалон: ${cyl.name}\nХто: ${userName}\nКлітинка: #${idx + 1} (всього: ${count}/${MAX_CYLINDER_FILLS})`);
             closeModal('confirmRefillModal');
-            showToast(`Відмітку #${nextIdx + 1} поставлено!`, "success");
+            showToast(newVal ? `Відмітку #${idx + 1} поставлено!` : `Відмітку #${idx + 1} знято.`, "success");
             await syncCylinders(false);
         };
 
@@ -881,21 +950,6 @@
             }
         }
 
-        async function toggleCylinderCheck(cylId, idx) {
-            const obj = cylObjectsMap[selectedCylObjectId];
-            const cyl = obj?.cylinders?.[cylId];
-            if (!cyl) return;
-            const checks = normalizeChecks(cyl.checks);
-            const dates = normalizeCheckDates(cyl.checkDates);
-            const newVal = !checks[idx];
-            checks[idx] = newVal;
-            dates[idx] = newVal ? formatDateWithYear(Date.now()) : '';
-            await fbPatch(`cylinders/${selectedCylObjectId}/cylinders/${cylId}`, { checks, checkDates: dates });
-            const count = checks.filter(Boolean).length;
-            sendTelegramNotify(`${newVal ? '⛽' : '↩️'} <b>${newVal ? 'Заправлено балон' : 'Знято відмітку заправки'}</b>\nОб'єкт: ${obj.name}\nБалон: ${cyl.name}\nКлітинка: #${idx + 1} (всього: ${count}/${MAX_CYLINDER_FILLS})`);
-            await syncCylinders(false);
-        }
-
         function openAddCylObjectModal() {
             document.getElementById('newCylObjectGroup').value = selectedCylGroup;
             document.getElementById('newCylObjectName').value = '';
@@ -994,7 +1048,8 @@
                 await fbPost(`cylinders/${selectedCylObjectId}/cylinders`, {
                     ...payload, order: existing + 1, toCount: 0,
                     checks: Array(MAX_CYLINDER_FILLS).fill(false),
-                    checkDates: Array(MAX_CYLINDER_FILLS).fill('')
+                    checkDates: Array(MAX_CYLINDER_FILLS).fill(''),
+                    checkUsers: Array(MAX_CYLINDER_FILLS).fill('')
                 });
                 showToast("Балон додано!", "success");
             }
@@ -1017,6 +1072,7 @@
             await fbPatch(`cylinders/${selectedCylObjectId}/cylinders/${pendingToCylinderId}`, {
                 checks: Array(MAX_CYLINDER_FILLS).fill(false),
                 checkDates: Array(MAX_CYLINDER_FILLS).fill(''),
+                checkUsers: Array(MAX_CYLINDER_FILLS).fill(''),
                 toCount: newToCount,
                 lastToAt: Date.now()
             });
