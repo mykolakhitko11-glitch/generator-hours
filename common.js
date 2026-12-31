@@ -325,7 +325,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (typeof lucide !== 'undefined') lucide.createIcons();
 });
 
-const TG_BOT_TOKEN = "9231257676:AAHqxo9Lfx7dRlWRkfRf4mQkTy0mb5V_H3k";
+const TG_BOT_TOKEN = "9231257676:AAGMnCMgMU4LkOwzOaJy2_NHq5pyWIQBV-w";
 const TG_CHAT_ID = "886121455";
 
 async function sendTelegramNotify(message) {
