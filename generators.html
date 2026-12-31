@@ -278,7 +278,7 @@
 
     <footer class="max-w-2xl w-full mx-auto px-4 pt-6 pb-2 flex justify-center">
         <span id="appVersionBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-200/80 text-slate-500 text-[11px] font-bold tracking-wider select-none">
-            ТехОблік • v24
+            ТехОблік • v25
         </span>
     </footer>
 
@@ -550,7 +550,7 @@
         </div>
     </div>
 
-    <script src="common.js?v=24"></script>
+    <script src="common.js?v=25"></script>
     <script>
         const SPARK_LIMIT_HOURS = 80;
         const FILTER_LIMIT_HOURS = 100;
@@ -888,7 +888,11 @@
             const name = document.getElementById('teacherNameInput').value.trim();
             const loc = generatorsMap[selectedLocationId];
             await fbPatch(`generators/${selectedLocationId}`, { activeSession: { startedAt: Date.now(), startedBy: name } });
-            sendTelegramNotify(`🟢 <b>Запуск генератора</b>\nЛокація: ${loc.name}\nХто: ${name}`);
+            sendTelegramNotify(
+                `⚡️ <b>Запуск генератора</b>\n` +
+                `📍 Локація: <b>${escapeHtml(loc.name)}</b>\n` +
+                `👤 Хто: ${escapeHtml(name)}`
+            );
             showToast("Генератор запущено!", "success");
             await syncGenerators(false);
         }
@@ -907,7 +911,13 @@
             const userLabel = fresh.activeSession.startedBy === name ? name : `${fresh.activeSession.startedBy} → зупинив ${name}`;
             await fbPost(`generators/${selectedLocationId}/logs`, { type: 'run', user: userLabel, durationHours: addedHours, startedAt: fresh.activeSession.startedAt, stoppedAt: now, totalAfter: newTotal, timestamp: now });
             await fbPatch(`generators/${selectedLocationId}`, { accumulatedHours: newTotal, sparkHours: newSpark, filterHours: newFilter, totalLifetimeHours: newLifetime, activeSession: null });
-            sendTelegramNotify(`🔴 <b>Зупинка генератора</b>\nЛокація: ${fresh.name}\nХто: ${userLabel}\nТривалість: +${formatDurationShort(addedHours)}\nДо заміни масла: ${newTotal.toFixed(1)} год`);
+            sendTelegramNotify(
+                `🔴 <b>Зупинка генератора</b>\n` +
+                `📍 Локація: <b>${escapeHtml(fresh.name)}</b>\n` +
+                `👤 Хто: ${escapeHtml(userLabel)}\n` +
+                `⏱ Тривалість: <code>+${formatDurationShort(addedHours)}</code>\n` +
+                `🛢 До заміни масла: <code>${newTotal.toFixed(1)} год</code>`
+            );
             showToast(`Зупинено! Додано ${formatDurationShort(addedHours)}.`, "success");
             await syncGenerators(false);
         }
@@ -996,7 +1006,13 @@
                 filterHours: newFilter,
                 totalLifetimeHours: newLifetime
             });
-            sendTelegramNotify(`📊 <b>Дані з Орно</b>\nЛокація: ${fresh.name}\nХто: ${user}\n${note} (+${minutesToClock(diffMin)})`);
+            sendTelegramNotify(
+                `📊 <b>Дані з Орно</b>\n` +
+                `📍 Локація: <b>${escapeHtml(fresh.name)}</b>\n` +
+                `👤 Хто: ${escapeHtml(user)}\n` +
+                `🔢 Показники: <code>${minutesToClock(prevMin)} → ${minutesToClock(newMin)}</code>\n` +
+                `➕ Додано: <code>+${minutesToClock(diffMin)}</code>`
+            );
             closeModal('ornoModal');
             showToast(`Орно збережено (+${minutesToClock(diffMin)}).`, "success");
             await syncGenerators(false);
@@ -1058,19 +1074,34 @@
                 const prev = loc.accumulatedHours || 0;
                 await fbPost(`generators/${selectedLocationId}/logs`, { type: 'oil_change', user, durationHours: 0, previousHours: Number(prev.toFixed(1)), timestamp: now });
                 await fbPatch(`generators/${selectedLocationId}`, { accumulatedHours: 0 });
-                sendTelegramNotify(`🛠️ <b>Заміна масла</b>\nЛокація: ${loc.name}\nХто: ${user}\nОбнулено (було ${prev.toFixed(1)} год)`);
+                sendTelegramNotify(
+                    `🛠️ <b>Заміна масла</b>\n` +
+                    `📍 Локація: <b>${escapeHtml(loc.name)}</b>\n` +
+                    `👤 Хто: ${escapeHtml(user)}\n` +
+                    `🔄 Статус: обнулено (було <code>${prev.toFixed(1)} год</code>)`
+                );
                 showToast("Заміну масла зафіксовано!", "success");
             } else if (activeServiceType === 'spark') {
                 const prev = getSparkHours(loc);
                 await fbPost(`generators/${selectedLocationId}/logs`, { type: 'spark_clean', user, durationHours: 0, previousHours: Number(prev.toFixed(1)), timestamp: now });
                 await fbPatch(`generators/${selectedLocationId}`, { sparkHours: 0 });
-                sendTelegramNotify(`⚡ <b>Очистка свічки</b>\nЛокація: ${loc.name}\nХто: ${user}\nОбнулено (було ${prev.toFixed(1)} год)`);
+                sendTelegramNotify(
+                    `⚡ <b>Очистка свічки</b>\n` +
+                    `📍 Локація: <b>${escapeHtml(loc.name)}</b>\n` +
+                    `👤 Хто: ${escapeHtml(user)}\n` +
+                    `🔄 Статус: обнулено (було <code>${prev.toFixed(1)} год</code>)`
+                );
                 showToast("Очистку свічки зафіксовано!", "success");
             } else {
                 const prev = getFilterHours(loc);
                 await fbPost(`generators/${selectedLocationId}/logs`, { type: 'filter_clean', user, durationHours: 0, previousHours: Number(prev.toFixed(1)), timestamp: now });
                 await fbPatch(`generators/${selectedLocationId}`, { filterHours: 0 });
-                sendTelegramNotify(`💨 <b>Очистка повітряного фільтра</b>\nЛокація: ${loc.name}\nХто: ${user}\nОбнулено (було ${prev.toFixed(1)} год)`);
+                sendTelegramNotify(
+                    `💨 <b>Очистка повітряного фільтра</b>\n` +
+                    `📍 Локація: <b>${escapeHtml(loc.name)}</b>\n` +
+                    `👤 Хто: ${escapeHtml(user)}\n` +
+                    `🔄 Статус: обнулено (було <code>${prev.toFixed(1)} год</code>)`
+                );
                 showToast("Очистку фільтра зафіксовано!", "success");
             }
 
@@ -1095,7 +1126,13 @@
             const newLifetime = Number((calcLifetimeHoursFromLogs(fresh) + added).toFixed(3));
             await fbPost(`generators/${selectedLocationId}/logs`, { type: 'manual', user, durationHours: added, totalAfter: newTotal, note, timestamp: Date.now() });
             await fbPatch(`generators/${selectedLocationId}`, { accumulatedHours: newTotal, sparkHours: newSpark, filterHours: newFilter, totalLifetimeHours: newLifetime });
-            sendTelegramNotify(`🕒 <b>Ручне додавання часу</b>\nЛокація: ${fresh.name}\nХто: ${user}\nДодано: +${formatDurationShort(added)}\nКоментар: ${note}`);
+            sendTelegramNotify(
+                `🕒 <b>Ручне додавання часу</b>\n` +
+                `📍 Локація: <b>${escapeHtml(fresh.name)}</b>\n` +
+                `👤 Хто: ${escapeHtml(user)}\n` +
+                `➕ Додано: <code>+${formatDurationShort(added)}</code>\n` +
+                `💬 Коментар: <i>${escapeHtml(note)}</i>`
+            );
             closeModal('manualAddModal');
             showToast(`Додано +${formatDurationShort(added)}.`, "success");
             await syncGenerators(false);
