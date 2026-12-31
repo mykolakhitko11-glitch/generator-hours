@@ -719,7 +719,13 @@
 
             await fbPatch(`cylinders/${selectedCylObjectId}/cylinders/${cylId}`, { checks, checkDates: dates, checkUsers: users });
             const count = checks.filter(Boolean).length;
-            sendTelegramNotify(`${newVal ? '⛽' : '↩️'} <b>${newVal ? 'Заправлено балон' : 'Знято відмітку заправки'}</b>\nОб'єкт: ${obj.name}\nБалон: ${cyl.name}\nХто: ${userName}\nКлітинка: #${idx + 1} (всього: ${count}/${MAX_CYLINDER_FILLS})`);
+            sendTelegramNotify(
+                `${newVal ? '⛽️ <b>Заправлено балон</b>' : '↩️ <b>Знято відмітку заправки</b>'}\n` +
+                `🏢 Об'єкт: <b>${escapeHtml(obj.name)}</b>\n` +
+                `🔥 Балон: ${escapeHtml(cyl.name)}\n` +
+                `👤 Хто: ${escapeHtml(userName)}\n` +
+                `🔢 Клітинка: <code>#${idx + 1}</code> <i>(всього: ${count}/${MAX_CYLINDER_FILLS})</i>`
+            );
             closeModal('confirmRefillModal');
             showToast(newVal ? `Відмітку #${idx + 1} поставлено!` : `Відмітку #${idx + 1} знято.`, "success");
             await syncCylinders(false);
@@ -1076,7 +1082,12 @@
                 toCount: newToCount,
                 lastToAt: Date.now()
             });
-            sendTelegramNotify(`🛠️ <b>Виконано ТО балона</b>\nОб'єкт: ${obj.name}\nБалон: ${cyl.name}\nВсього ТО: ${newToCount}`);
+            sendTelegramNotify(
+                `🛠️ <b>Виконано ТО балона</b>\n` +
+                `🏢 Об'єкт: <b>${escapeHtml(obj.name)}</b>\n` +
+                `🔥 Балон: ${escapeHtml(cyl.name)}\n` +
+                `🔢 Всього ТО: <code>${newToCount}</code>`
+            );
             closeModal('resetCylToModal');
             showToast("ТО зафіксовано, відмітки обнулено!", "success");
             await syncCylinders(false);
