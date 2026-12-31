@@ -1,6 +1,6 @@
 // common.js — спільна логіка для всіх сторінок ТехОблік
 
-const APP_VERSION = "v17";
+const APP_VERSION = "v25";
 const DB_BASE_URL = "https://oblk-61474-default-rtdb.firebaseio.com";
 const DELETE_PIN_CODE = "1104";
 const GENERATOR_PIN_CODE = "1104";
@@ -325,22 +325,20 @@ document.addEventListener('DOMContentLoaded', () => {
     if (typeof lucide !== 'undefined') lucide.createIcons();
 });
 
-const TG_BOT_TOKEN = "9231257676:AAGMnCMgMU4LkOwzOaJy2_NHq5pyWIQBV-w";
-const TG_CHAT_ID = "886121455";
+// Відправка сповіщень у Telegram через захищений проксі Google Apps Script (токен приховано)
+const TG_PROXY_URL = "https://script.google.com/macros/s/AKfycbz7hlKlizKg_iYWG8gVD7UO8JcTK-uTZ6bKTbABhRJ59WwFLXOwp7nVeBASHs_idGNf/exec";
 
-async function sendTelegramNotify(message) {
-    if (!TG_BOT_TOKEN || !TG_CHAT_ID) return;
+function sendTelegramNotify(message) {
+    if (!TG_PROXY_URL || !message) return;
     try {
-        await fetch(`https://api.telegram.org/bot${TG_BOT_TOKEN}/sendMessage`, {
+        const form = new URLSearchParams();
+        form.append("text", message);
+        fetch(TG_PROXY_URL, {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-                chat_id: TG_CHAT_ID,
-                text: message,
-                parse_mode: "HTML"
-            })
-        });
+            mode: "no-cors",
+            body: form
+        }).catch(err => console.warn("Не вдалося надіслати сповіщення в Telegram:", err));
     } catch (err) {
-        console.warn("Не вдалося надіслати сповіщення в Telegram:", err);
+        console.warn("Помилка відправки сповіщення в Telegram:", err);
     }
 }
