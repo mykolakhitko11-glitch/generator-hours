@@ -139,7 +139,7 @@
                         <p id="runningMetaText" class="text-xs text-slate-300 font-medium">Запустив: — о —</p>
                     </div>
 
-                    <button type="button" onclick="stopGenerator()" id="stopBtn"
+                    <button type="button" onclick="askConfirmStopGenerator()" id="stopBtn"
                         class="w-full bg-red-600 hover:bg-red-700 active:scale-[0.99] text-white font-black text-base sm:text-lg py-4 px-6 rounded-2xl shadow-lg shadow-red-600/25 flex items-center justify-center gap-3 transition cursor-pointer">
                         <i data-lucide="square" class="w-6 h-6 fill-current"></i>
                         <span>ЗУПИНИТИ ГЕНЕРАТОР</span>
@@ -389,6 +389,21 @@
             <div class="flex gap-2.5 pt-1">
                 <button type="button" onclick="closeModal('confirmStartGenModal')" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm py-3 rounded-xl cursor-pointer">Ні</button>
                 <button type="button" onclick="confirmAndStartGenerator()" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm py-3 rounded-xl shadow-sm cursor-pointer">Так, запустити</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- МОДАЛЬНЕ ВІКНО: Підтвердження зупинки -->
+    <div id="confirmStopGenModal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl space-y-4">
+            <div class="flex items-center gap-3 text-red-700">
+                <div class="bg-red-100 p-2.5 rounded-xl"><i data-lucide="square" class="w-5 h-5 fill-current"></i></div>
+                <h3 class="font-extrabold text-base text-slate-900">Чи дійсно ви хочете зупинити генератор?</h3>
+            </div>
+            <p id="confirmStopGenDesc" class="text-xs text-slate-600 leading-relaxed">Поточна сесія завершиться, а час запишеться в історію.</p>
+            <div class="flex gap-2.5 pt-1">
+                <button type="button" onclick="closeModal('confirmStopGenModal')" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm py-3 rounded-xl cursor-pointer">Ні</button>
+                <button type="button" onclick="confirmAndStopGenerator()" class="flex-1 bg-red-600 hover:bg-red-700 text-white font-bold text-sm py-3 rounded-xl shadow-sm cursor-pointer">Так, зупинити</button>
             </div>
         </div>
     </div>
@@ -895,6 +910,20 @@
             );
             showToast("Генератор запущено!", "success");
             await syncGenerators(false);
+        }
+
+        function askConfirmStopGenerator() {
+            const name = document.getElementById('teacherNameInput').value.trim();
+            if (!name) { showToast("Введіть ваше ім'я перед зупинкою!", "error"); return; }
+            const loc = generatorsMap[selectedLocationId];
+            if (!loc || !loc.activeSession) { syncGenerators(false); return; }
+            document.getElementById('confirmStopGenDesc').innerHTML = `Локація: <strong>${escapeHtml(loc.name)}</strong> • Зупиняє: <strong>${escapeHtml(name)}</strong>.`;
+            openModal('confirmStopGenModal');
+        }
+
+        async function confirmAndStopGenerator() {
+            closeModal('confirmStopGenModal');
+            await stopGenerator();
         }
 
         async function stopGenerator() {
